@@ -7,7 +7,8 @@
       "namespace": "android_app",
       "package_name": "com.dusasolutions.blokku",
       "sha256_cert_fingerprints": [
-        "A5:AF:70:1C:18:42:13:10:A3:77:72:06:66:6E:4A:70:12:20:68:D5:1E:EC:3C:E1:69:6C:70:6D:0A:E3:FD:A0"
+        "A5:AF:70:1C:18:42:13:10:A3:77:72:06:66:6E:4A:70:12:20:68:D5:1E:EC:3C:E1:69:6C:70:6D:0A:E3:FD:A0",
+        "C7:02:0F:9E:0E:57:61:7C:6E:24:5D:0E:4C:68:E3:0B:CA:48:63:9A:15:C7:CE:C3:41:70:F1:99:51:30:D0:E3"
       ]
     }
   }
