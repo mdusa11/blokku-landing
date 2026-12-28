@@ -293,7 +293,7 @@ function whyHtml(r, extra) {
 }
 function howHtml() { return ''; }
 function pageHead(title, lead, acts, helpItems) {
-  return '<div class="ph"><div class="tx"><h1>' + esc(title) + b20(S.route) + '</h1><p class="lead">' + lead + '</p>' + whyHtml(null, helpItems) + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
+  return '<div class="ph"><span class="phi">' + ic((ROUTES[S.route] || {}).ic || 'home') + '</span><div class="tx"><h1>' + esc(title) + b20(S.route) + '</h1><p class="lead">' + lead + '</p>' + whyHtml(null, helpItems) + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
 }
 function ring(p, size) {
   size = size || 44; var r = size / 2 - 4, c = 2 * Math.PI * r, o = c * (1 - Math.max(0, Math.min(1, p)));

@@ -100,24 +100,23 @@ function vAhora() {
   h += rerr(RM.eventos, 'los eventos') || rerr(RM.avisos, 'los avisos'); avProbe();
   var LD = liveDrops();
   if (LD.length) h += '<div class="sec" style="margin-top:0"><div class="sech"><h2>Drops en vivo</h2><span class="sub">Se actualiza solo cada 15 segundos.</span></div><div class="grid g2">' + LD.map(dropLive).join('') + '</div></div>';
-  h += '<div class="sec" style="margin-top:' + (LD.length ? 28 : 0) + 'px"><div class="sech"><h2>Plantillas</h2><span class="sub">Un toque y se abre el editor con todo prellenado.</span></div>' + tplTiles() + '</div>';
   var from = Date.now() - 7 * 864e5, to = Date.now() + 49 * 864e5;
-  h += '<div class="sec"><div class="sech"><h2>Próximas semanas</h2><span class="sub">Toca una barra para abrirla.</span></div><div class="card pad">' +
+  h += '<div class="ahg"><div class="ahc"><div class="sech"><h2>Próximas semanas</h2><span class="sub">Toca una barra para abrirla.</span></div><div class="card pad">' +
     (RM.eventos && RM.eventos.rows == null && !RM.eventos.err ? '<div class="sk" style="height:160px"></div>' : gantt(liveRows(from, to), from, to, { legend: [['#5b4cf0', 'Evento remoto'], ['#8a4be8', 'Tarjeta'], ['#e64aa0', 'Drop'], ['#0ea5e9', 'Actualización'], ['#d97706', 'Plan (aún no está en la app)']] })) + '</div></div>';
   /* vista como la app */
   var c = RM.config && RM.config.rows;
-  h += '<div class="sec"><div class="sech"><h2>Así lo ve la app ahora</h2><span class="sub">Lo que devuelve Supabase a los teléfonos en este momento.</span></div>';
+  h += '<div class="aht"><div class="sech"><h2>Así se ve ahora</h2></div>';
   if (!c) h += RM.config && RM.config.err ? '<div class="card pad mut">' + esc(RM.config.err.message) + '</div>' : '<div class="sk" style="height:300px"></div>';
   else {
     var ev = c.eventos || [], av = c.avisos || [], cards = av.filter(function (a) { return avFmt(a) === 'tarjeta'; }), banners = av.filter(function (a) { return avFmt(a) === 'banner'; }), drops = av.filter(function (a) { return avFmt(a) === 'ventana' || avFmt(a) === 'imagen'; });
     var inner = ev.map(eventCardPrev).join('') + cards.map(cardPrev).join('');
-    h += '<div class="card pad"><div class="pvwrap" data-keep="pvw" style="justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding:6px 4px 10px">' +
+    h += '<div class="card pad"><div class="pvwrap" data-keep="pvw" style="justify-content:safe center;overflow-x:auto;flex-wrap:nowrap;padding:6px 4px 10px">' +
       '<div><div class="phone-sm">' + phone(inner || '<p style="font-size:12px;opacity:.7;text-align:center;margin:20px 0">Sin eventos ni tarjetas remotas: el menú se ve como viene de fábrica</p>', '', banners.map(bannerPrev).join('')) + '</div><div class="pvcap">Menú principal</div></div>' +
       drops.map(function (a) { return '<div><div class="phone-sm">' + avisoPhone(a) + '</div><div class="pvcap">' + AV_FMT[avFmt(a)] + ': ' + esc(ml(a.titulo) || '¡Salió un código!') + '</div><div class="pvnote">' + targetTxt(a) + '</div></div>'; }).join('') +
       '</div>' + ((c.eventos_apagados || []).length ? '<p class="xs mut mt8">Apagados (la app deja de mostrarlos aunque los traiga de fábrica): ' + c.eventos_apagados.map(esc).join(', ') + '</p>' : '') +
       '<p class="xs mut mt8">La tarjeta y el drop se filtran en cada teléfono por plataforma y versión. Hora del servidor: ' + fdt(c.ahora) + '.</p></div>';
   }
-  return h + '</div>';
+  return h + '</div></div><div class="sec"><div class="sech"><h2>Plantillas</h2><span class="sub">Un toque y se abre el editor con todo prellenado.</span></div>' + tplTiles() + '</div>';
 }
 A.liveReload = function () { rloadAll(); toast('Actualizando…', 'info'); };
 

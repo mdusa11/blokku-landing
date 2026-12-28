@@ -213,7 +213,7 @@ function ensureAll() {
 function seedUpdate() {
   var now = Date.now(), any = false;
   COLS.forEach(function (n) { var s = DB.s[n]; if (!s) return; if ((s.d.seedRev || 0) < (SEED_DOC.seedRev || 1)) { seedMergeCol(s.d, n, now); touch(n); any = true; } });
-  if (any) S.view.seedMsg = 'Claude agregó datos nuevos (versión ' + SEED_DOC.seedRev + '). Se sumaron sin tocar lo tuyo.';
+  if (any) S.view.seedMsg = 'Se actualizaron pendientes, versiones y fechas. Lo tuyo quedó igual.';
 }
 /* panel.sql no corrido: se muestra lo que haya (navegador o semilla) sin guardar */
 function fromDocReadOnly() {

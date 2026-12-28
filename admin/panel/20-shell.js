@@ -45,12 +45,13 @@ function navCount(r) {
 }
 function paintShell() {
   var cur = S.route;
+  document.body.dataset.k = ROUTES[cur].k || 'inicio';
   var side = '<div class="brand">' + logoImg() + '<div><b>Blokku <em>HQ</em></b><span>Panel de Manuel</span></div></div>' +
     '<button class="sbtn" data-a="palette" aria-label="Buscar">' + ic('search') + '<span>Buscar…</span><kbd>' + (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' K</kbd></button><nav class="snav">';
   NAV.forEach(function (g) {
     var on = !g.k || navOpen(g.k), n = 0;
     if (!on) g.items.forEach(function (it) { if (/hot/.test(navCount(it[0]))) n++; });
-    side += '<div class="sg' + (on ? ' on' : '') + '">' + (g.g ? '<button class="sgh" data-a="navTog" data-k="' + g.k + '" aria-expanded="' + on + '" title="' + esc(g.g) + '">' + ic(g.ic) + '<span>' + esc(g.g) + '</span>' + (n ? '<i class="dot"></i>' : '') + ic('chr', 'chev') + '</button>' : '');
+    side += '<div class="sg' + (on ? ' on' : '') + '">' + (g.g ? '<button class="sgh" data-a="navTog" data-k="' + g.k + '" aria-expanded="' + on + '" title="' + esc(g.g) + '"><span class="blk" data-k="' + g.k + '">' + ic(g.ic) + '</span><span>' + esc(g.g) + '</span>' + (n ? '<i class="dot"></i>' : '') + ic('chr', 'chev') + '</button>' : '');
     if (on) g.items.forEach(function (it) { side += '<a class="si" href="#/' + it[0] + '" title="' + esc(it[1]) + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '>' + ic(it[2]) + '<span>' + esc(it[1]) + '</span>' + b20(it[0]) + navCount(it[0]) + '</a>'; });
     side += '</div>';
   });
@@ -93,7 +94,7 @@ function paintBanners() {
       '<div class="acts"><button class="btn sm" data-a="sqlretry">' + ic('refresh') + 'Ya lo corrí, revisar otra vez</button></div></div></div>';
   }
   if (avSqlOld()) h += '<div class="ban bad">' + ic('warn') + '<div class="tx"><b>Los avisos nuevos necesitan actualizar Supabase</b>Vuelve a correr <span class="path">2-remoto.sql</span> y <span class="path">3-panel.sql</span> (están en tu Escritorio › Blokku › 02-Documentos › Supabase): ábrelos, copia todo el texto, pégalo en Supabase › SQL Editor y presiona <b style="display:inline">Run</b>, uno y luego el otro. Mientras tanto el diseñador de avisos (formato, botones, imagen y color) <b style="display:inline">no guarda</b>; los avisos de antes se ven y funcionan igual.<div class="acts"><button class="btn sm" data-a="sqlretry2">' + ic('refresh') + 'Ya lo corrí, revisar otra vez</button></div></div></div>';
-  if (S.view.seedMsg) h += '<div class="ban info">' + ic('spark') + '<div class="tx"><b>Datos nuevos</b>' + esc(S.view.seedMsg) + '</div><button class="btn ghost ic sm" data-a="seedok" aria-label="Cerrar">' + ic('x') + '</button></div>';
+  if (S.view.seedMsg && S.route === 'inicio') h += '<div class="ban info mini">' + ic('spark') + '<div class="tx">' + esc(S.view.seedMsg) + '</div><button class="btn ghost ic sm" data-a="seedok" aria-label="Cerrar">' + ic('x') + '</button></div>';
   setHtml($('#banners'), h);
 }
 var paintQueued = false;

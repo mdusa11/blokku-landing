@@ -121,26 +121,38 @@ function sgPackWarns(r, pr, g, b) {
   });
   return w;
 }
+// En las tiendas: creados el 28-dic-2026 con estos precios; se activan con la 2.0. Si cambia un precio allá, se cambia sgPesos.
+function gemaSvg() { return '<i class="gema"></i>'; }
 function sgPaquetes(r) {
-  var ps = r.paquetes || [];
-  var h = '<div class="card sec"><div class="ch">' + ic('store') + '<h3>Paquetes de gemas (dinero real)</h3><span class="sub grow">' + nf(ps.filter(function (p) { return p.a_la_venta; }).length) + ' a la venta de ' + nf(ps.length) + '</span></div><div class="cb">' +
-    '<div class="ban info" style="margin:0 0 12px">' + ic('info') + '<div class="tx"><b>El precio en pesos no se decide aquí</b>Lo fija Google Play / App Store (la tabla de pesos es solo una referencia fija para calcular gemas por peso). Aquí cambias cuántas gemas y cuánto bonus da cada producto. Los productos blokku_pack_* y blokku_oferta_* ya no se venden.</div></div>';
-  if (!ps.length) return h + '<p class="mut">No hay paquetes de gemas.</p></div></div>';
-  h += ps.map(function (p) {
-    var k = 'sg_p_' + p.producto, peso = sgPesos[p.producto];
-    var frase = '<span class="mono">' + esc(p.producto) + '</span> → ' + (peso ? '<b>$' + peso + ' MXN</b> <span class="xs mut">(lo cobra Play/App Store · lo fija la tienda)</span>' : '<b>precio en la tienda</b> <span class="xs mut">(sin referencia en el panel)</span>') + ' → <b>' + sgGem(p.total) + '</b>';
-    return '<div class="card" style="padding:14px;margin-bottom:10px"><div class="row nw" style="align-items:flex-start;flex-wrap:wrap"><div class="grow">' + frase +
-      '<div class="xs mut" style="margin-top:4px">' + nf(p.gemas) + ' + ' + nf(p.bonus) + ' de bonus' + (p.extra ? ' + <b style="color:' + SG_GEM + '">' + nf(p.extra) + ' de oferta vigente</b>' : '') + ' · hoy el jugador ve <b>+' + sgPct(p) + ' %</b>' + (peso ? ' · ' + sgPeso1(p.total / peso) + ' gemas por peso' : '') + ' · ' + nf(p.ventas) + ' ventas · ' + (p.a_la_venta ? chip('a la venta', 'ok') : chip('apagado', 'warn')) + '</div></div></div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:10px">' +
-      field(k + '_g', 'Gemas', inp(k + '_g', sgDraft(k + '_g', p.gemas), { type: 'number', mode: 'numeric', min: 1, di: 'sgIn' }).replace('class="in"', 'class="in" style="width:110px"')) +
-      field(k + '_b', 'Bonus', inp(k + '_b', sgDraft(k + '_b', p.bonus), { type: 'number', mode: 'numeric', min: 0, di: 'sgIn' }).replace('class="in"', 'class="in" style="width:110px"')) +
-      field(k + '_o', 'Orden', inp(k + '_o', sgDraft(k + '_o', p.orden), { type: 'number', mode: 'numeric', min: 0, di: 'sgIn' }).replace('class="in"', 'class="in" style="width:90px"')) +
+  var ps = (r.paquetes || []).slice().sort(function (a, b) { return a.gemas - b.gemas; });
+  var h = '<div class="sech"><h2>Paquetes de gemas</h2><span class="sub">' + nf(ps.filter(function (p) { return p.a_la_venta; }).length) + ' encendidos de ' + nf(ps.length) + ' · ya creados en Google Play y App Store, se activan con la 2.0</span></div>';
+  if (!ps.length) return h + '<div class="card pad mut">No hay paquetes de gemas.</div>';
+  return h + '<div class="gpks">' + ps.map(function (p, i) {
+    var k = 'sg_p_' + p.producto, peso = sgPesos[p.producto], n = Math.min(5, i + 1), pc = sgPct(p), g = '';
+    for (var j = 0; j < n; j++) g += gemaSvg();
+    return '<div class="gpk' + (p.a_la_venta ? '' : ' off') + '"><div class="gpt"><div class="gems n' + n + '">' + g + '</div>' + (pc ? '<span class="gbo">+' + pc + ' %</span>' : '') + '</div>' +
+      '<div class="gpn"><b>' + nf(p.total) + '</b><span>' + (p.bonus || p.extra ? nf(p.gemas) + ' + ' + nf(p.bonus) + ' de regalo' + (p.extra ? ' + ' + nf(p.extra) + ' de oferta' : '') : 'gemas, sin regalo') + '</span></div>' +
+      '<button class="gpp" data-a="sgPrecio" data-p="' + esc(p.producto) + '" title="Cambiar el precio">' + (peso ? '$' + nf(peso) + ' <small>MXN</small>' : 'Ver en la tienda') + ic('edit') + '</button>' +
+      '<div class="gpm">' + (p.a_la_venta ? chip('Encendido', 'ok') : chip('Apagado', 'warn')) + '<span>' + plural(p.ventas || 0, 'venta') + '</span></div>' +
+      '<details class="gpe"><summary>' + ic('sliders') + 'Editar gemas' + ic('chr', 'chev') + '</summary><div class="gpf">' +
+      field(k + '_g', 'Gemas', inp(k + '_g', sgDraft(k + '_g', p.gemas), { type: 'number', mode: 'numeric', min: 1, di: 'sgIn' })) +
+      field(k + '_b', 'Regalo', inp(k + '_b', sgDraft(k + '_b', p.bonus), { type: 'number', mode: 'numeric', min: 0, di: 'sgIn' })) +
+      field(k + '_o', 'Lugar en la tienda', inp(k + '_o', sgDraft(k + '_o', p.orden), { type: 'number', mode: 'numeric', min: 0, di: 'sgIn' })) +
       '<div class="f">' + tog(k + '_v', sgOn(k + '_v', p.a_la_venta), 'A la venta', { dc: 'sgTog', on: 'Sí', off: 'No' }) + '</div>' +
-      '<button class="btn sm" data-a="sgPackSave" data-p="' + esc(p.producto) + '"' + (SG.saving ? ' disabled' : '') + '>' + ic('check') + 'Guardar</button></div>' +
-      '<div class="xs" id="' + esc(k) + '_pv" style="margin-top:8px">' + sgPackPrev(p, k) + '</div></div>';
-  }).join('');
-  return h + '</div></div>';
+      '<div class="xs mut gpv" id="' + esc(k) + '_pv">' + sgPackPrev(p, k) + '</div>' +
+      '<button class="btn pri" data-a="sgPackSave" data-p="' + esc(p.producto) + '"' + (SG.saving ? ' disabled' : '') + '>' + ic('check') + 'Guardar</button></div></details></div>';
+  }).join('') + '</div>';
 }
+// El precio en pesos solo lo cambian Google y Apple: aquí se arma el pedido para Claude, que sí tiene acceso a las dos tiendas.
+I.sgNP = function (el) { SG.np = el.value; };
+A.sgPrecio = async function (el) {
+  var pr = el.dataset.p, r = sgRows(), p = r && (r.paquetes || []).filter(function (x) { return x.producto === pr; })[0], ant = sgPesos[pr]; if (!p) return;
+  SG.np = '';
+  if (!await confirmDlg({ title: 'Cambiar el precio de ' + nf(p.total) + ' gemas', text: 'El precio lo guardan Google Play y App Store. Escribe el nuevo, copia el pedido y pégaselo a Claude: lo cambia en las dos.', html: field('sg_np', 'Precio nuevo en pesos' + (ant ? ' (hoy $' + ant + ')' : ''), inp('sg_np', '', { type: 'number', mode: 'numeric', min: 1, di: 'sgNP' })), ok: 'Copiar pedido', icon: 'edit' })) return;
+  var n = sgInt(SG.np, 10, 5000);
+  if (n == null) { toast('Escribe un precio entero, de $10 a $5,000', 'warn'); return; }
+  copyTxt('Cambia en Google Play y App Store el precio de «' + nf(p.total) + ' gemas» (' + pr + ')' + (ant ? ' de $' + ant : '') + ' a $' + n + ' MXN, y ponlo también en el panel de Blokku.', 'Pedido copiado');
+};
 A.sgPackSave = function (el) {
   var r = sgRows(); if (!r || SG.saving) return Promise.resolve();
   var pr = el.dataset.p, p = (r.paquetes || []).filter(function (x) { return x.producto === pr; })[0]; if (!p) return Promise.resolve();
@@ -174,7 +186,7 @@ function sgOfertas(r) {
   }).join('') + '</tbody></table></div>';
   var d0 = SG.d.sg_o_desde == null ? toLocalInput(new Date()) : SG.d.sg_o_desde, d1 = SG.d.sg_o_hasta == null ? toLocalInput(addMs(3 * 864e5)) : SG.d.sg_o_hasta;
   h += '<h4 style="margin:16px 0 8px">Crear una oferta</h4><div class="grid g2">' +
-    field('sg_o_prod', 'Paquete', sel('sg_o_prod', SG.d.sg_o_prod || (ps[0] && ps[0].producto) || '', ps.map(function (p) { return [p.producto, p.producto + ' (' + nf(p.gemas) + ' gemas)']; }), { dc: 'sgDate' })) +
+    field('sg_o_prod', 'Paquete', sel('sg_o_prod', SG.d.sg_o_prod || (ps[0] && ps[0].producto) || '', ps.map(function (p) { return [p.producto, nf(p.total) + ' gemas' + (sgPesos[p.producto] ? ' · $' + sgPesos[p.producto] : '')]; }), { dc: 'sgDate' })) +
     field('sg_o_extra', 'Gemas extra de regalo', inp('sg_o_extra', sgDraft('sg_o_extra', ''), { type: 'number', mode: 'numeric', min: 1, di: 'sgIn' }), 'De 1 hasta las gemas del paquete (100 %).') +
     field('sg_o_desde', 'Desde', inp('sg_o_desde', d0, { type: 'datetime-local', di: 'sgIn' }).replace('class="in"', 'class="in" data-c="sgDate"'), 'Hora de México.') +
     field('sg_o_hasta', 'Hasta', inp('sg_o_hasta', d1, { type: 'datetime-local', di: 'sgIn' }).replace('class="in"', 'class="in" data-c="sgDate"'), 'Hora de México. Máximo 31 días y sin pisar otra oferta del mismo paquete.') + '</div>' +

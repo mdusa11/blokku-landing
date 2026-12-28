@@ -74,6 +74,19 @@ async function abre(ruta, w, h) {
   assert.deepEqual(errs, []); assert.ok(r.n >= 4 && r.cerradas === r.n - 1 && r.saltos === 0, JSON.stringify(r)); assert.ok(r.abre && r.crece && r.sigue, 'abrir una sección'); assert.ok(r.mas >= 34 && r.mas === r.rutas, 'la hoja Más trae todas: ' + r.mas);
   await pg.close();
 }
+for (const [w, h] of [[1280, 900], [390, 844]]) { // vitrina de gemas
+  const { pg, errs } = await abre('juego/solo-gemas', w, h);
+  const r = await pg.evaluate(async () => {
+    const pau = (ms) => new Promise((s) => setTimeout(s, ms)), o = {}, cs = [...document.querySelectorAll('.gpk')]; o.n = cs.length;
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { o.copiado = t; return Promise.resolve(); } }, configurable: true });
+    const d = cs[0].querySelector('details'); d.open = true; const g = d.querySelector('input[type=number]'); g.value = '90'; g.dispatchEvent(new Event('input', { bubbles: true })); o.previa = d.querySelector('.gpv').textContent;
+    cs[0].querySelector('.gpp').click(); await pau(300); const i = document.getElementById('sg_np'); o.dialogo = !!i;
+    i.value = '29'; i.dispatchEvent(new Event('input', { bubbles: true })); [...document.querySelectorAll('button')].find((b) => /Copiar pedido/.test(b.textContent)).click(); await pau(300);
+    o.ancho = document.documentElement.scrollWidth <= innerWidth + 1; return o;
+  });
+  assert.deepEqual(errs, []); assert.ok(r.n >= 2 && r.dialogo && r.ancho, JSON.stringify(r)); assert.match(r.previa, /Total 9\d/); assert.match(r.copiado, /blokku_gemas_\d+.*a \$29 MXN/);
+  await pg.close();
+}
 await browser.close();
 console.log('panel UI: pruebas OK');
 process.exit(0);

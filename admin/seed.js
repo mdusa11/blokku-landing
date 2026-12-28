@@ -8,7 +8,7 @@ const p = (id, nombre, tipo, rareza, gana, detalle, estado = 'estreno programado
 
 export const SEED = {
   version: 1,
-  seedRev: 7,
+  seedRev: 8,
   actualizado: '2026-12-28',
   timeline: [
     { id: 't-104', titulo: 'Blokku 1.0.4', tipo: 'version', inicio: '2026-10-13', fin: '', estado: 'publicada', notas: 'Publicada en las dos tiendas.', premios: [], _forzar: ['estado', 'notas'] },
@@ -107,7 +107,9 @@ export const SEED = {
     { id: 'k31', titulo: 'Marco Top 1 %: sin forma de ganarse hasta Play Games', col: 'todo', quien: 'Claude', bloqueo: '', notas: 'Sin códigos y fuera del maestro.', _forzar: ['bloqueo'] },
     { id: 'k106d', titulo: 'Encender los drops de la 1.0.6', col: 'hecho', quien: 'Manuel', bloqueo: '', notas: '', _forzar: ['bloqueo', 'col'] },
     { id: 'k-ios-encender', titulo: 'Compras de «Sin anuncios» encendidas en iPhone', col: 'hecho', quien: 'Claude', bloqueo: '', notas: 'Compra aprobada por Apple y encendida en el servidor.', _forzar: ['bloqueo', 'col', 'notas', 'titulo'] },
-    { id: 'k-gemas-precios', titulo: '2.0: dar precio y cantidad de cada paquete de gemas', col: 'todo', quien: 'Manuel', bloqueo: '', notas: 'Con eso Claude los crea en Google Play y App Store. Luego falta ligarlos en RevenueCat.' },
+    { id: 'k-gemas-precios', titulo: '2.0: precio y cantidad de cada paquete de gemas', col: 'hecho', quien: 'Manuel', bloqueo: '', notas: '80 a $19, 210 a $49, 450 a $99, 950 a $199 y 2,000 a $399. Creados en Google Play y App Store el 28-dic.', _forzar: ['titulo', 'col', 'notas'] },
+    { id: 'k-gemas-rc', titulo: '2.0: ligar los 5 paquetes de gemas en RevenueCat', col: 'todo', quien: 'Manuel', bloqueo: '', notas: 'Ya existen en las dos tiendas: blokku_gemas_80, 210, 450, 950 y 2000.' },
+    { id: 'k-gemas-activar', titulo: '2.0: activar los paquetes de gemas en las tiendas', col: 'todo', quien: 'Claude', bloqueo: 'que salga la 2.0', notas: 'En Google están en borrador. En Apple se envían junto con la 2.0; al de 210 le falta su captura para el revisor.' },
     { id: 'k-114-ios', titulo: '1.1.4 en iPhone: esperar a Apple', col: 'curso', quien: 'Claude', bloqueo: 'revisión de Apple', notas: 'Enviada el 28-dic. Se publica sola al aprobarse.' },
     { id: 'k-capturas-ios', titulo: 'Capturas nuevas en App Store', col: 'todo', quien: 'Claude', bloqueo: 'que Apple termine la 1.1.4', notas: 'Las de Google Play ya se cambiaron el 28-dic.' },
     { id: 'k-duelo-2tel', titulo: '2.0: probar un duelo real con dos teléfonos', col: 'todo', quien: 'Manuel', bloqueo: '', notas: '' },

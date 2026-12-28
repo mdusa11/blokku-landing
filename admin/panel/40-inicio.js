@@ -20,7 +20,7 @@ function donut(parts, size) {
 }
 function hbars(list, max) {
   max = max || Math.max.apply(null, list.map(function (x) { return x.v; }).concat([1]));
-  return '<div class="hbar">' + list.map(function (x) { return '<div class="bl"><span>' + x.l + '</span><div class="bar"><i style="width:' + Math.max(2, Math.round(x.v * 100 / max)) + '%"></i></div></div><div class="num">' + nf(x.v) + '</div>'; }).join('') + '</div>';
+  return '<div class="hbar">' + list.map(function (x) { return '<div class="hbi"><div class="hbt"><span>' + x.l + '</span><b>' + nf(x.v) + '</b></div><div class="bar"><i style="width:' + Math.max(2, Math.round(x.v * 100 / max)) + '%"></i></div></div>'; }).join('') + '</div>';
 }
 
 /* ================= INICIO ================= */
@@ -68,9 +68,16 @@ function upcoming() {
   out.sort(function (a, b) { return dn(a.d) - dn(b.d) || (a.idea ? 1 : 0) - (b.idea ? 1 : 0); });
   return out.slice(0, 6);
 }
+/* adorno de la portada: piezas de Blokku */
+var BLOQUES = (function () {
+  var C = { b: ['#7fb4ff', '#2f6bff'], r: ['#ff9dbd', '#f2457f'], y: ['#ffe07a', '#ffb514'], g: ['#7df0b4', '#1fbd74'], p: ['#c3a8ff', '#7d4dff'] };
+  var P = [[0, 1, 'r'], [1, 1, 'y'], [1, 0, 'y'], [2, 1, 'g'], [3, 1, 'b'], [3, 0, 'b'], [4, 1, 'p'], [4, 0, 'p'], [4, -1, 'p']];
+  return '<svg class="hblk" viewBox="0 -46 232 140" aria-hidden="true"><defs>' + Object.keys(C).map(function (k) { return '<linearGradient id="hb' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C[k][0] + '"/><stop offset=".55" stop-color="' + C[k][1] + '"/></linearGradient>'; }).join('') + '</defs>' +
+    P.map(function (p) { var x = p[0] * 46 + 1, y = p[1] * 46 + 1; return '<rect x="' + x + '" y="' + y + '" width="43" height="43" rx="11" fill="url(#hb' + p[2] + ')"/><rect x="' + (x + 6) + '" y="' + (y + 5) + '" width="31" height="11" rx="5.5" fill="#fff" opacity=".38"/>'; }).join('') + '</svg>';
+})();
 function vInicio() {
   var h = new Date().getHours(), sal = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches', d = new Date();
-  var out = '<div class="ph hi"><div class="tx"><h1>' + sal + ', Manuel</h1><p class="lead">' + DSEM[d.getDay()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + d.getDate() + ' de ' + MES[d.getMonth()] + '</p></div>' +
+  var out = '<section class="hero2">' + BLOQUES + '<div class="ph hi"><div class="tx"><h1>' + sal + ', Manuel</h1><p class="lead">' + DSEM[d.getDay()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + d.getDate() + ' de ' + MES[d.getMonth()] + '</p></div>' +
     '<div class="acts"><button class="btn" data-a="qPend">' + ic('plus') + 'Pendiente</button><button class="btn" data-a="qCodes">' + ic('ticket') + 'Códigos</button><button class="btn" data-a="qAviso">' + ic('bell') + 'Aviso</button><button class="btn pri" data-a="qDrop">' + ic('zap') + 'Lanzar drop</button></div></div>';
   /* números */
   if (!JE.sum && !JE.sumErr && !JE.home) { JE.home = 1; jeLoadSum(); }
@@ -87,7 +94,7 @@ function vInicio() {
     kpi('trophy', 'En el ranking', rr2 ? nf(rr2.jugadores) : rk.err ? '—' : sk, rr2 ? nf(rr2.activos_7d) + ' en 7 días' + (nRk ? ' · <b>' + nf(nRk) + ' hoy</b>' : '') : '', '', 'juego/ranking').replace(nRk ? 'data-a="go"' : '\u0000', 'data-a="rkNuevosGo"') +
     kpi('store', 'Ventas', ing || sa ? (usd ? jeUsd(usd) + '<small>USD</small>' : nf(nv)) : JE.sumErr ? '—' : sk, ing || sa ? 'Sin anuncios: ' + nf(sa && sa.compras) + ' · gemas: ' + nf(ing && ing.compras) : '', '', 'juego/pagos') +
     kpi('ticket', 'Canjes en 7 días', cj.rows ? nf(w1) : cj.err ? '—' : sk, 'Los 7 días antes: ' + nf(w0), cj.rows && w1 + w0 ? spark(d14.map(function (x) { return x.v; })) : '', 'codigos/canjes') +
-    '</div>';
+    '</div></section>';
   /* columnas */
   var al = alertsList();
   out += '<div class="split sec"><div class="col gap16">';

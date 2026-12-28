@@ -63,7 +63,7 @@ function pgKpis(t) {
   var pm = t.por_moneda || {}, pp = t.por_producto || {};
   return '<div class="kpis">' +
     kpi('trend', 'Ventas', nf(t.compras), nf(t.compras_7d) + ' en 7 días · ' + nf(t.compras_30d) + ' en 30 días') +
-    kpi('store', 'Ingreso bruto', pgUsd(t.usd), pgUsd(t.usd_7d) + ' en 7 días · ' + pgUsd(t.usd_30d) + ' en 30 días (antes de comisión de la tienda)') +
+    kpi('store', 'Ingreso bruto', pgUsd(t.usd), pgUsd(t.usd_7d) + ' en 7 días · ' + pgUsd(t.usd_30d) + ' en 30, antes de comisión') +
     kpi('user', 'Compradores', nf(t.compradores), 'Jugadores con al menos una compra') +
     kpi('refresh', 'Reembolsos', nf(t.reembolsos), pgUsd(t.usd_reembolsado) + ' devueltos') +
     kpi('warn', 'Sin entregar', nf(t.sin_entregar), 'Revisa el historial: entrega a mano si hace falta') +
@@ -224,10 +224,12 @@ A.pgGive = async function () {
 A.pgReload = function () { PG.on = {}; rload('pagos'); toast('Recargando…', 'info'); };
 function vPagos() {
   var o = rm('pagos');
-  var h = pageHead('Ventas con dinero', 'Cosméticos con <b>dinero real</b> (Google Play y App Store vía RevenueCat): paquetes premium y 3 casillas de oferta que programas por fecha. La entrega la decide el servidor.', '<button class="btn" data-a="pgReload">' + ic('refresh') + 'Recargar</button>');
+  var h = pageHead('Ventas con dinero', 'Compras de cosméticos con <b>dinero real</b>: cuánto entró, si se entregó y qué hacer cuando a alguien no le llegó.', '<button class="btn" data-a="pgReload">' + ic('refresh') + 'Recargar</button>');
   if (o.err) return h + (o.err.code === 'sin_sql' ? '<div class="card">' + emptyBox('db', 'Falta correr ' + SQLF.pagos, 'Está en Escritorio › Blokku › 02-Documentos › Supabase. Los pasos completos están en 02-Documentos › compras-reales › PASOS.md.') + '</div>' : rerr(o, 'las ventas'));
   var r = pgRows();
   if (!r) return h + skel(4);
-  return h + pgKpis(r.totales || {}) + pgSwitches(r) + pgPaquetes(r) + pgCasillas(r) + pgHistorial(r) + pgEntregar(r);
+  return h + '<div class="ban info mini">' + ic('info') + '<div class="tx">Estos números no incluyen «Sin anuncios» ni las gemas.</div><button class="btn sm" data-a="go" data-r="juego/economia">Ver esas ventas</button></div>' +
+    pgKpis(r.totales || {}) + pgSwitches(r) + pgHistorial(r) + pgEntregar(r) +
+    '<details class="card sec viejo"><summary class="ch">' + ic('gift') + '<h3>Venta directa de paquetes y ofertas</h3><span class="sub grow">Modelo anterior: la app solo lo usa si apagas las gemas</span>' + ic('chr', 'chev') + '</summary><div class="cb">' + pgPaquetes(r) + pgCasillas(r) + '</div></details>';
 }
 VIEWS['juego/pagos'] = vPagos;
