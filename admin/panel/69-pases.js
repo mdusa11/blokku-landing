@@ -2,14 +2,8 @@
 // Contenido de cada nivel: admin/panel/datos-temporadas.js (var TPD), generado con scripts/gen-temporadas.mjs
 // desde lib/pase/*.json de la app. Fechas y gemas: admin_solo_gemas; Bloques y protectores: admin_pase_bloques
 // (los mismos datos que usa «Paquetes de gemas › Pase»). Si el servidor difiere del JSON, la casilla se marca.
-(function () {
-  var g = NAV.filter(function (x) { return x.k === 'juego'; })[0];
-  if (g && !g.items.some(function (i) { return i[0] === 'juego/pases'; })) {
-    var at = -1; g.items.forEach(function (i, n) { if (i[0] === 'juego/temporadas') at = n; });
-    g.items.splice(at >= 0 ? at + 1 : g.items.length, 0, ['juego/pases', 'Pases de batalla', 'layers']);
-  }
-  ROUTES['juego/pases'] = { t: 'Pases de batalla', ic: 'layers', g: g ? g.g : 'Juego', k: 'juego' };
-})();
+// 28-dic-2026: ya no hay pase (todo va en la tienda). La página queda fuera del menú; su enlace directo sirve de archivo.
+ROUTES['juego/pases'] = { t: 'Pases de batalla (archivo)', ic: 'layers', g: 'Juego', k: 'juego' };
 N20['juego/pases'] = 1;
 AYUDA['juego/pases'] = {
   que: 'Los pases de batalla (temporadas) uno junto al otro: una línea del tiempo con las fechas de cada temporada y, nivel por nivel, qué trae el carril gratis y el premium (cosméticos con su rareza, Bloques, cofres, protectores y gemas), con totales para comparar una temporada contra otra.',

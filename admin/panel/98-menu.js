@@ -5,7 +5,7 @@
   var G = [
     { g: 'Jugadores', k: 'jugadores', ic: 'user', r: ['juego/ranking', ['juego/economia', 'Jugadores'], 'juego/cuentas', 'juego/paises', 'juego/wrapped'] },
     { g: 'Eventos y avisos', k: 'vivo', ic: 'live', r: ['vivo/ahora', 'vivo/avisos', 'vivo/eventos', 'vivo/motor', ['juego/temporadas', 'Calendario'], 'juego/cumple'] },
-    { g: 'Tienda y dinero', k: 'dinero', ic: 'store', r: ['juego/pagos', ['juego/solo-gemas', 'Paquetes de gemas'], ['juego/gemas', 'Gemas de jugadores'], ['juego/tienda', 'Bloques y precios'], 'juego/escaparate', 'juego/pases', 'juego/anuncio-poderes'] },
+    { g: 'Tienda y dinero', k: 'dinero', ic: 'store', r: ['juego/pagos', ['juego/solo-gemas', 'Paquetes de gemas'], ['juego/gemas', 'Gemas de jugadores'], ['juego/tienda', 'Bloques y precios'], 'juego/escaparate', 'juego/anuncio-poderes'] },
     { g: 'Competencia', k: 'competencia', ic: 'trophy', r: ['juego/retos', 'juego/duelos', 'juego/desafios', 'juego/premios-semana'] },
     { g: 'Contenido', k: 'juego', ic: 'game', r: ['juego/premios', 'juego/progresion', 'juego/servidor'] },
     { g: 'Códigos', k: 'codigos', ic: 'ticket', r: ['codigos/rotativos', 'codigos/unicos', 'codigos/stickers', 'codigos/revocados', 'codigos/canjes'] },

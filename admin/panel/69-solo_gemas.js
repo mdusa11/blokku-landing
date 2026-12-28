@@ -46,7 +46,7 @@ AYUDA['juego/solo-gemas'] = {
 var SG = { saving: '', tab: 'paq', d: {}, on: {}, q: '', lim: 40, tsel: '', hn: 30 };
 var sgPesos = { blokku_gemas_80: 19, blokku_gemas_210: 49, blokku_gemas_450: 99, blokku_gemas_950: 199, blokku_gemas_2000: 399 };
 var SG_GEM = '#4497F5', SG_BLQ = '#D4A017';
-var SG_TABS = [['paq', 'Paquetes y ofertas', 'store'], ['pase', 'Pase', 'trophy'], ['tienda', 'Tienda', 'gift'], ['precios', 'Precios generales', 'edit'], ['hist', 'Historial', 'history']];
+var SG_TABS = [['paq', 'Paquetes y ofertas', 'store'], ['tienda', 'Tienda', 'gift'], ['precios', 'Precios generales', 'edit'], ['hist', 'Historial', 'history']];
 var SG_ACC = { config: 'Ajustes de gemas', tienda_config: 'Precios de la tienda en Bloques', paquete: 'Paquete de gemas', oferta: 'Oferta nueva', oferta_quitar: 'Oferta quitada', articulo: 'Artículo con gemas', moneda: 'Cambio de moneda', temporada: 'Temporada del pase', niveles: 'Gemas por nivel del pase', pase_bloques: 'Bloques y protectores del pase' };
 var SG_KEY = { producto: 'Producto', gemas: 'Gemas', bonus: 'Bonus', a_la_venta: 'A la venta', orden: 'Orden', extra: 'Extra', desde: 'Desde', hasta: 'Hasta', id: 'Id', activo: 'Activo', item: 'Artículo', moneda: 'Moneda', precio: 'Precio', rareza: 'Rareza', inicio: 'Inicio', fin: 'Fin', niveles: 'Niveles', plus_niveles: 'Niveles del plus', activa: 'Activa', temporada: 'Temporada', bloques: 'En Bloques', actualizado: 'Actualizado', vendible: 'Se vende', cajas: 'Casillas' };
 
@@ -647,7 +647,7 @@ function vSoloGemas() {
   var r = sgRows();
   if (!r) return h + skel(4);
   var ban = r.activa ? '' : '<div class="ban">' + ic('warn') + '<div class="tx"><b>Las gemas están apagadas</b>La app no enseña nada de gemas hasta que las enciendas en la sección «Gemas». Puedes preparar todo aquí mientras tanto.<div class="acts"><button class="btn sm" data-a="go" data-r="juego/gemas">Ir a Gemas</button></div></div></div>';
-  var body = SG.tab === 'pase' ? sgPase(r) : SG.tab === 'tienda' ? sgTienda(r) : SG.tab === 'precios' ? sgPrecios(r) : SG.tab === 'hist' ? sgHistorial(r) : sgPaquetes(r) + sgOfertas(r);
+  var body = SG.tab === 'tienda' ? sgTienda(r) : SG.tab === 'precios' ? sgPrecios(r) : SG.tab === 'hist' ? sgHistorial(r) : sgPaquetes(r) + sgOfertas(r);
   return h + ban + '<div class="row sec mb12">' + seg('sgTab', SG.tab, SG_TABS.map(function (t) { return [t[0], t[1], t[2]]; })) + '</div>' + body;
 }
 VIEWS['juego/solo-gemas'] = vSoloGemas;
