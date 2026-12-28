@@ -27,15 +27,51 @@ export default {
     if (pathname === '/admin' || pathname === '/admin/') {
       const res = await env.ASSETS.fetch(request);
       const h = new Headers(res.headers);
-      h.set('Cache-Control', 'no-store');
+      // Se guarda, pero siempre se pregunta si cambió (304 si no): abre al instante y nunca queda vieja.
+      h.set('Cache-Control', 'private, no-cache');
       h.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
       h.set('Referrer-Policy', 'no-referrer');
       return new Response(res.body, { status: res.status, headers: h });
     }
 
+    if (pathname === '/admin/tiendas') return tiendas(ctx);
+
     return env.ASSETS.fetch(request);
   },
 };
+
+// ── /admin/tiendas: versión publicada en Google Play y App Store ────────────────
+// Solo datos públicos de las fichas, para que el panel siempre diga la versión real.
+const TIENDAS_S = 900;
+const UA_WEB = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
+export function leePlay(html) {
+  const v = html.match(/\[\[\["(\d+\.\d+(?:\.\d+)*)"\]\]/);
+  if (!v) return null;
+  const n = html.match(/"ratingValue":"?([\d.]+)"?,"ratingCount":"?(\d+)"?/);
+  return { version: v[1], nota: n ? Number(n[1]) : null, opiniones: n ? Number(n[2]) : null };
+}
+export function leeApple(j) {
+  const r = j && j.results && j.results[0];
+  if (!r || !r.version) return null;
+  return { version: r.version, fecha: r.currentVersionReleaseDate || null, nota: r.averageUserRating || null, opiniones: r.userRatingCount || null };
+}
+async function tiendas(ctx) {
+  const cache = caches.default;
+  const llave = new Request('https://blokku.online/_int/tiendas/v1');
+  const ya = await cache.match(llave);
+  if (ya) return ya;
+  const op = { headers: { 'User-Agent': UA_WEB, 'Accept-Language': 'es-MX,es;q=0.9' }, signal: AbortSignal.timeout(8000) };
+  const [android, ios] = await Promise.all([
+    fetch('https://play.google.com/store/apps/details?id=com.dusasolutions.blokku&hl=es_MX&gl=MX', op).then((r) => (r.ok ? r.text() : '')).then(leePlay).catch(() => null),
+    fetch('https://itunes.apple.com/lookup?id=6822583798&country=mx', op).then((r) => (r.ok ? r.json() : null)).then(leeApple).catch(() => null),
+  ]);
+  const completo = android && ios;
+  const res = new Response(JSON.stringify({ android, ios, leido: new Date().toISOString() }), {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${completo ? TIENDAS_S : 60}`, 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff' },
+  });
+  ctx.waitUntil(cache.put(llave, res.clone()));
+  return res;
+}
 
 // ── /r/{CODIGO}: página del reto de un amigo (Blokku 2.0) ───────────────────────
 // Si la app está instalada, App Links / Universal Links abren /r/* directo en la

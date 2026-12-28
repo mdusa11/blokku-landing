@@ -361,15 +361,6 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .alert .t{flex:1;min-width:0;font-size:14px}.alert .t b{font-weight:600}.alert .t span{display:block;font-size:12.5px;color:var(--muted)}
 
 /* hero */
-.hero{position:relative;overflow:hidden;border-radius:var(--rad-lg);padding:22px 24px;background:var(--grad);color:#fff;box-shadow:0 10px 30px rgba(91,76,240,.25);margin-bottom:20px}
-.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.1)}
-.hero:before{content:"";position:absolute;right:120px;bottom:-90px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.07)}
-.hero h1{font-size:26px;font-weight:800;position:relative}
-.hero p{opacity:.9;margin-top:4px;position:relative;font-size:14.5px}
-.hero .row{position:relative;margin-top:16px}
-.hero .btn{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.22);backdrop-filter:blur(6px)}
-.hero .btn:hover{background:rgba(255,255,255,.26)}
-.hero .btn.w{background:#fff;color:#3b2fc0;border-color:#fff}
 
 /* ===== Progress ===== */
 .bar{height:6px;border-radius:999px;background:var(--sunken);overflow:hidden}
@@ -702,7 +693,6 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
   .kpi .spark{display:none}
   .kpi .kl{font-size:12px}.kpi .kl .kic{width:24px;height:24px}
   .fg{grid-template-columns:minmax(0,1fr)}
-  .hero{padding:18px}.hero h1{font-size:22px}
   .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .pc .pimg{font-size:34px}
   .board{grid-template-columns:minmax(0,1fr)}

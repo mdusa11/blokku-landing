@@ -26,7 +26,7 @@ function pimg(p, big) {
   if (!p) return '';
   if (p.imgs && p.imgs.length) { var u = imgSrc(p.imgs[0]); if (u) return u; }
   var m = MAPA[p.id]; if (!m) return '';
-  return (big && m.big && IMGS[m.big]) || IMGS[m.img] || '';
+  return (big && imgK(m.big)) || imgK(m.img);
 }
 function thumb(p, cls, big) {
   if (!p) return '<div class="th ' + (cls || '') + '">?</div>';

@@ -124,7 +124,7 @@ A.liveReload = function () { rloadAll(); toast('Actualizando…', 'info'); };
 /* ---------- AVISOS ---------- */
 function avFilt(a, f) {
   var e = avEst(a);
-  if (f === 'activo') return e === 'activo'; if (f === 'proximo') return e === 'proximo'; if (f === 'fin') return e === 'terminado' || e === 'inactivo';
+  if (f === 'vivos') return e === 'activo' || e === 'proximo'; if (f === 'activo') return e === 'activo'; if (f === 'proximo') return e === 'proximo'; if (f === 'fin') return e === 'terminado' || e === 'inactivo';
   if (AV_FMT[f]) return avFmt(a) === f; if (f === 'upd') return isUpd(a); if (f === 'promo') return avBtns(a).some(function (b) { return b.accion === 'url'; });
   return true;
 }
@@ -142,15 +142,16 @@ function avCard(a) {
 }
 function vAvisos() {
   rm('avisos'); rm('codigos'); rm('eventos');
-  var f = S.f.av || 'todos', R = rows('avisos').slice().sort(function (x, y) { var o = { activo: 0, proximo: 1, inactivo: 2, terminado: 3 }; return o[avEst(x)] - o[avEst(y)] || new Date(y.inicio) - new Date(x.inicio); });
+  var R = rows('avisos').slice().sort(function (x, y) { var o = { activo: 0, proximo: 1, inactivo: 2, terminado: 3 }; return o[avEst(x)] - o[avEst(y)] || new Date(y.inicio) - new Date(x.inicio); });
   var cnt = function (k) { return R.filter(function (a) { return avFilt(a, k); }).length; };
+  var f = S.f.av || (cnt('activo') + cnt('proximo') ? 'vivos' : 'todos');
   var h = pageHead('Avisos y drops', 'Mensajes que aparecen en la app sin actualizarla. Tú eliges el formato, los botones, la imagen y el color, o arrancas desde una plantilla.',
     '<button class="btn" data-a="tplDrop">' + ic('zap') + 'Lanzar drop</button><button class="btn pri" data-a="avNew">' + ic('plus') + 'Nuevo aviso</button>',
     ['<b>Formatos:</b> <b>Tarjeta</b> sale en el menú principal, debajo de «Jugar» (el jugador la cierra con la ✕; con imagen, ésta va como franja arriba). <b>Ventana</b> es emergente al abrir la app: úsala para algo importante, como un código con pocos lugares o «actualiza». <b>Imagen</b> es una ventana donde una imagen grande es la protagonista (ideal para promos de otras apps). <b>Banner</b> es una franja delgada arriba del menú; toda la franja es el botón.', '<b>Botones</b> (hasta 2): abrir un link, ir a la tienda, abrir un evento, canjear un código, abrir Personalizar, jugar, ir al reto diario o solo cerrar. Cada uno puede ser principal (dorado) o secundario.', '<b>Versión menor que…</b> sirve para mostrárselo solo a quien tiene una app vieja. Ideal para «actualiza».']);
   h += rerr(RM.avisos, 'los avisos'); avProbe();
   if (R.length && R[0].version_menor === undefined) h += '<div class="ban">' + ic('warn') + '<div class="tx"><b>Falta volver a correr 2-remoto.sql en Supabase</b>Hasta entonces los avisos no guardan versión, plataforma, frecuencia ni el botón de tienda.</div></div>';
   h += '<div class="sech"><h2>Plantillas</h2><span class="sub">Un toque y se abre el editor con todo prellenado.</span></div>' + tplTiles();
-  h += '<div class="sec"><div class="row mb16">' + fchips('avF', f, [['todos', 'Todos', R.length], ['activo', 'Activos ahora', cnt('activo')], ['proximo', 'Programados', cnt('proximo')], ['fin', 'Vencidos y apagados', cnt('fin')], ['tarjeta', 'Tarjetas', cnt('tarjeta')], ['ventana', 'Ventanas', cnt('ventana')], ['imagen', 'Imágenes', cnt('imagen')], ['banner', 'Banners', cnt('banner')], ['upd', 'Actualizaciones', cnt('upd')], ['promo', 'Promos', cnt('promo')]]) + '</div>';
+  h += '<div class="sec"><div class="row mb16">' + fchips('avF', f, [['vivos', 'Activos y programados', cnt('vivos')], ['todos', 'Todos', R.length], ['activo', 'Activos ahora', cnt('activo')], ['proximo', 'Programados', cnt('proximo')], ['fin', 'Vencidos y apagados', cnt('fin')], ['tarjeta', 'Tarjetas', cnt('tarjeta')], ['ventana', 'Ventanas', cnt('ventana')], ['imagen', 'Imágenes', cnt('imagen')], ['banner', 'Banners', cnt('banner')], ['upd', 'Actualizaciones', cnt('upd')], ['promo', 'Promos', cnt('promo')]]) + '</div>';
   var L = R.filter(function (a) { return avFilt(a, f); });
   if (RM.avisos && RM.avisos.rows == null && !RM.avisos.err) h += skel(3);
   else if (!L.length) h += '<div class="card">' + emptyBox('bell', R.length ? 'Ningún aviso con ese filtro' : 'Todavía no hay avisos', R.length ? 'Ningún aviso cumple ese filtro. Toca «Todos» para ver la lista completa.' : 'Mientras no haya avisos, los jugadores no ven mensajes extra en la app. Crea uno desde cero o usa una plantilla de arriba.', R.length ? '' : '<button class="btn pri" data-a="avNew">' + ic('plus') + 'Nuevo aviso</button>') + '</div>';

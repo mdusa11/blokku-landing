@@ -18,7 +18,9 @@ function editando() {
 (function boot() {
   if (IMGS.icono) { var l = document.createElement('link'); l.rel = 'icon'; l.href = IMGS.icono; document.head.appendChild(l); }
   route();
+  imgPack(0);
   rloadAll();
+  matchMedia('(max-width:760px)').addEventListener('change', repaint);
   loadPanel().then(function () {
     if (DB.needInit && !legacyDoc()) { runMigration(docToSections(clone(SEED_DOC), false), false, 'Preparando tu panel'); return; }
     repaint();

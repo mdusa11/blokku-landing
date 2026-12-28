@@ -9,7 +9,7 @@ var NAV = [
 var ROUTES = {}; NAV.forEach(function (g) { g.items.forEach(function (it) { ROUTES[it[0]] = { t: it[1], ic: it[2], g: g.g, k: g.k }; }); });
 ROUTES.ajustes = { t: 'Ajustes y respaldo', ic: 'sliders', g: '' };
 var VIEWS = {};
-var BN = [['inicio', 'Inicio', 'home'], ['vivo', 'En vivo', 'live'], ['codigos', 'Códigos', 'ticket'], ['proyecto', 'Proyecto', 'folder'], ['mas', 'Más', 'dots']];
+var BN = [['inicio', 'Inicio', 'home'], ['jugadores', 'Jugadores', 'user'], ['vivo', 'Eventos', 'live'], ['dinero', 'Tienda', 'store'], ['mas', 'Más', 'dots']];
 function groupFirst(k) { var g = NAV.find(function (x) { return x.k === k; }); try { var l = localStorage.getItem('bk_last_' + k); if (l && ROUTES[l]) return l; } catch (e) { } return g ? g.items[0][0] : 'inicio'; }
 
 function parseHash() {
@@ -48,24 +48,26 @@ function paintShell() {
   var side = '<div class="brand">' + logoImg() + '<div><b>Blokku <em>HQ</em></b><span>Panel de Manuel</span></div></div>' +
     '<button class="sbtn" data-a="palette" aria-label="Buscar">' + ic('search') + '<span>Buscar…</span><kbd>' + (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' K</kbd></button><nav class="snav">';
   NAV.forEach(function (g) {
-    side += '<div class="sg">' + (g.g ? '<div class="sgh">' + esc(g.g) + '</div>' : '');
-    g.items.forEach(function (it) { side += '<a class="si" href="#/' + it[0] + '" title="' + esc(it[1]) + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '>' + ic(it[2]) + '<span>' + esc(it[1]) + '</span>' + b20(it[0]) + navCount(it[0]) + '</a>'; });
+    var on = !g.k || navOpen(g.k), n = 0;
+    if (!on) g.items.forEach(function (it) { if (/hot/.test(navCount(it[0]))) n++; });
+    side += '<div class="sg' + (on ? ' on' : '') + '">' + (g.g ? '<button class="sgh" data-a="navTog" data-k="' + g.k + '" aria-expanded="' + on + '" title="' + esc(g.g) + '">' + ic(g.ic) + '<span>' + esc(g.g) + '</span>' + (n ? '<i class="dot"></i>' : '') + ic('chr', 'chev') + '</button>' : '');
+    if (on) g.items.forEach(function (it) { side += '<a class="si" href="#/' + it[0] + '" title="' + esc(it[1]) + '"' + (cur === it[0] ? ' aria-current="page"' : '') + '>' + ic(it[2]) + '<span>' + esc(it[1]) + '</span>' + b20(it[0]) + navCount(it[0]) + '</a>'; });
     side += '</div>';
   });
   side += '</nav><div class="sfoot"><a class="si" href="#/ajustes" title="Ajustes y respaldo"' + (cur === 'ajustes' ? ' aria-current="page"' : '') + '>' + ic('sliders') + '<span>Ajustes</span></a>' +
     '<button class="si sq" data-a="theme" title="' + (isDark() ? 'Tema claro' : 'Tema oscuro') + '" aria-label="' + (isDark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro') + '">' + ic(isDark() ? 'sun' : 'moon') + '</button>' +
     '<button class="si sq" data-a="logout" title="Cerrar sesión en este dispositivo" aria-label="Cerrar sesión en este dispositivo">' + ic('logout') + '</button></div>';
-  $('#side').innerHTML = side;
+  setHtml($('#side'), side, '.snav');
   var R = ROUTES[cur];
-  $('#top').innerHTML = '<div class="tt"><div class="tlogo">' + logoImg() + '<span>' + esc(R.t) + '</span></div><div class="crumb">' + (R.g ? esc(R.g) + ' <span class="faint">/</span> ' : '') + '<b>' + esc(R.t) + '</b>' + b20(cur) + '</div></div>' +
+  var topH = '<div class="tt"><div class="tlogo">' + logoImg() + '<span>' + esc(R.t) + '</span></div><div class="crumb">' + (R.g ? esc(R.g) + ' <span class="faint">/</span> ' : '') + '<b>' + esc(R.t) + '</b>' + b20(cur) + '</div></div>' +
     '<div class="tact"><button class="btn ghost ic sm tsrch" data-a="palette" aria-label="Buscar">' + ic('search') + '</button><span id="syncw"></span></div>';
-  var g = R.k || (cur === 'inicio' ? 'inicio' : cur === 'ajustes' || cur === 'metricas' ? 'mas' : '');
-  if (g === 'juego') g = 'mas';
-  $('#bnav').innerHTML = BN.map(function (b) {
+  if (setHtml($('#top'), topH)) document.title = R.t + ' · Blokku HQ';
+  var g = cur === 'inicio' ? 'inicio' : R.k; if (!BN.some(function (b) { return b[0] === g; })) g = 'mas';
+  setHtml($('#bnav'), BN.map(function (b) {
     var on = b[0] === g;
     if (b[0] === 'mas') return '<button class="bn" data-a="more"' + (on ? ' aria-current="page"' : '') + '>' + ic(b[2]) + '<span>' + b[1] + '</span></button>';
     return '<a class="bn" href="#/' + (b[0] === 'inicio' ? 'inicio' : groupFirst(b[0])) + '"' + (on ? ' aria-current="page"' : '') + '>' + ic(b[2]) + '<span>' + b[1] + '</span>' + (b[0] === 'vivo' && rows('avisos').some(function (x) { return avEst(x) === 'activo' && x.tipo === 'drop'; }) ? '<i class="dot"></i>' : '') + '</a>';
-  }).join('');
+  }).join(''));
   paintSync(); paintBanners();
 }
 function paintSync() {
@@ -78,7 +80,7 @@ function paintSync() {
   else if (s.st === 'saving') { t = 'Guardando…'; cls = 'saving'; }
   else if (DB.src === 'cache') { t = 'Sin conexión'; cls = 'off'; }
   else t = 'Guardado ✓';
-  w.innerHTML = '<button class="sync ' + cls + '" data-a="syncinfo" aria-live="polite" title="Estado del guardado en Supabase"><i></i><span class="lbl">' + esc(t) + '</span></button>';
+  setHtml(w, '<button class="sync ' + cls + '" data-a="syncinfo" aria-live="polite" title="Estado del guardado en Supabase"><i></i><span class="lbl">' + esc(t) + '</span></button>');
 }
 function paintBanners() {
   var h = '';
@@ -92,27 +94,105 @@ function paintBanners() {
   }
   if (avSqlOld()) h += '<div class="ban bad">' + ic('warn') + '<div class="tx"><b>Los avisos nuevos necesitan actualizar Supabase</b>Vuelve a correr <span class="path">2-remoto.sql</span> y <span class="path">3-panel.sql</span> (están en tu Escritorio › Blokku › 02-Documentos › Supabase): ábrelos, copia todo el texto, pégalo en Supabase › SQL Editor y presiona <b style="display:inline">Run</b>, uno y luego el otro. Mientras tanto el diseñador de avisos (formato, botones, imagen y color) <b style="display:inline">no guarda</b>; los avisos de antes se ven y funcionan igual.<div class="acts"><button class="btn sm" data-a="sqlretry2">' + ic('refresh') + 'Ya lo corrí, revisar otra vez</button></div></div></div>';
   if (S.view.seedMsg) h += '<div class="ban info">' + ic('spark') + '<div class="tx"><b>Datos nuevos</b>' + esc(S.view.seedMsg) + '</div><button class="btn ghost ic sm" data-a="seedok" aria-label="Cerrar">' + ic('x') + '</button></div>';
-  $('#banners').innerHTML = h;
+  setHtml($('#banners'), h);
 }
 var paintQueued = false;
 function repaint() {
   if (paintQueued) return; paintQueued = true;
   requestAnimationFrame(function () { paintQueued = false; paintShell(); paintPage(false); if (LAY.dr && LAY.dr.spec.live) drawerRefresh(); });
 }
+/* varias respuestas del servidor seguidas = un solo repintado */
+var repaintSoon = debounce(repaint, 90);
+
+/* cambia el HTML solo si de verdad cambió (y conserva el desplazamiento de `sc`). true = se reescribió */
+function setHtml(el, h, sc) {
+  if (!el || el._h === h) return false;
+  var b = sc && el.querySelector(sc), y = b ? b.scrollTop : 0;
+  el._h = h; el.innerHTML = h;
+  if (y) { b = el.querySelector(sc); if (b) b.scrollTop = y; }
+  return true;
+}
+/* la página se rehace solo si su HTML es otro o si algo la tocó por fuera; si no, los campos vuelven a su valor guardado */
+var PGW = null;
+function pgTocada(pg) {
+  if (!PGW) { PGW = new MutationObserver(function (l) { if (pgCuenta(l)) pg._toc = true; }); PGW.observe(pg, { childList: true, subtree: true, characterData: true, attributes: true }); }
+  if (pgCuenta(PGW.takeRecords())) pg._toc = true;
+  return pg._toc;
+}
+function pgCuenta(l) { return l.some(function (m) { return !(m.type === 'attributes' && (m.attributeName === 'open' || m.attributeName === 'aria-expanded' || m.attributeName === 'class' && (m.target.closest('.jump') || m.target.classList.contains('card')))); }); }
+function pgCampos(pg) {
+  var ae = document.activeElement;
+  $$('input,textarea,select', pg).forEach(function (e) {
+    if (e === ae || e.type === 'file') return;
+    if (e.type === 'checkbox' || e.type === 'radio') { if (e.checked !== e.defaultChecked) e.checked = e.defaultChecked; }
+    else if (e.tagName === 'SELECT') { var d = 0; for (var j = 0; j < e.options.length; j++) if (e.options[j].defaultSelected) { d = j; break; } if (e.selectedIndex !== d) e.selectedIndex = d; }
+    else if (e.value !== e.defaultValue) e.value = e.defaultValue;
+  });
+}
+
+/* índice de saltos: en páginas largas, una fila fija con los títulos de sus secciones */
+function saltos(pg) {
+  var T = $$('.card>.ch>h3,.sech>h2', pg).filter(function (t) { return t.offsetParent && !t.closest('details,.nojump'); });
+  if (T.length < 4 || S.route === 'inicio' || pg.scrollHeight < innerHeight * 2) return;
+  if (isPhone() && plegar(pg)) return;
+  var n = document.createElement('nav'); n.className = 'jump'; n.setAttribute('aria-label', 'Ir a una sección');
+  n.innerHTML = T.map(function (t, i) { return '<button type="button" data-j="' + i + '">' + esc(t.textContent.trim()) + '</button>'; }).join('');
+  n.onclick = function (e) { var b = e.target.closest('[data-j]'); if (!b) return; var t = T[+b.dataset.j], c = t.closest('.card') || t.closest('.sech'); c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
+  var ph = pg.querySelector('.ph'); if (ph) ph.after(n); else pg.prepend(n);
+  n._t = T; saltoAct();
+}
+/* en el teléfono, las páginas largas son una lista de secciones que se abren al tocarlas (la primera ya abierta) */
+var PLG = {};
+function plegar(pg) {
+  var K = $$('.card>.ch>h3', pg).filter(function (t) { return t.offsetParent && !t.closest('details,.nojump') && t.parentNode.parentNode.children.length > 1; });
+  if (K.length < 4) return false;
+  K.forEach(function (t, i) {
+    var c = t.closest('.card'), ch = t.parentNode, id = S.route + '|' + t.textContent;
+    if (!(id in PLG)) PLG[id] = i > 0;
+    c.classList.add('plgb'); c.classList.toggle('plg', PLG[id]);
+    ch.setAttribute('role', 'button'); ch.tabIndex = 0; ch.setAttribute('aria-expanded', String(!PLG[id]));
+    var tog = function (e) { if (e.target.closest('a,button,input,select,label')) return; if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); } PLG[id] = !c.classList.contains('plg'); c.classList.toggle('plg', PLG[id]); ch.setAttribute('aria-expanded', String(!PLG[id])); };
+    ch.addEventListener('click', tog); ch.addEventListener('keydown', tog);
+  });
+  return true;
+}
+function saltoAct() {
+  var n = $('#page>.jump'); if (!n) return;
+  var k = 0; n._t.forEach(function (t, i) { if (t.getBoundingClientRect().top < 150) k = i; });
+  if (n._k === k) return; n._k = k;
+  [].forEach.call(n.children, function (b, i) { b.classList.toggle('on', i === k); });
+  var b = n.children[k]; n.scrollLeft = b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2;
+}
+
+/* menú lateral: se abre el grupo de la página actual; los demás, si tú los abres */
+var NVO = null;
+function navOpen(k) {
+  if (!NVO) try { NVO = JSON.parse(localStorage.getItem('bk_nav') || '{}'); } catch (e) { NVO = {}; }
+  var act = ROUTES[S.route] && ROUTES[S.route].k === k;
+  return act ? NVO[k] !== 0 || NVO._r !== S.route : NVO[k] === 1;
+}
+A.navTog = function (el) { var k = el.dataset.k, on = navOpen(k); NVO[k] = on ? 0 : 1; NVO._r = S.route; try { localStorage.setItem('bk_nav', JSON.stringify(NVO)); } catch (e) { } paintShell(); };
 function paintPage(changed) {
   var pg = $('#page'), v = VIEWS[S.route];
   var ae = document.activeElement, fid = ae && pg.contains(ae) && ae.id, sel = null, fval = fid && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT') && ae.type !== 'checkbox' && ae.type !== 'radio' ? ae.value : null;
   try { if (fid && ae.selectionStart != null) sel = [ae.selectionStart, ae.selectionEnd]; } catch (e) { }
   var keep = $$('[data-keep]', pg).map(function (e) { return [e.dataset.keep, e.scrollLeft, e.scrollTop]; });
   var y = window.scrollY;
-  if (DB.needInit) pg.innerHTML = vOnboard();
-  else if (!DB.ready) pg.innerHTML = '<div class="ph"><div class="tx"><div class="sk" style="height:30px;width:220px"></div><div class="sk skl" style="width:360px;max-width:100%"></div></div></div>' + skel(5);
-  else pg.innerHTML = v ? v() : '';
+  var html;
+  if (DB.needInit) html = vOnboard();
+  else if (!DB.ready) html = '<div class="ph"><div class="tx"><div class="sk" style="height:30px;width:220px"></div><div class="sk skl" style="width:360px;max-width:100%"></div></div></div>' + skel(5);
+  else html = v ? v() : '';
+  if (!changed && pg._h === html && !pgTocada(pg)) { pgCampos(pg); return; }
+  var ab = changed ? [] : $$('details[open]>summary', pg).map(function (s) { return s.textContent; });
+  pg._h = html; pg.innerHTML = html;
+  if (ab.length) $$('details>summary', pg).forEach(function (s) { if (ab.indexOf(s.textContent) >= 0) s.parentNode.open = true; });
+  if (DB.ready && !DB.needInit) saltos(pg);
   var km = {}; keep.forEach(function (k) { km[k[0]] = k; });
   $$('[data-keep]', pg).forEach(function (e) { var k = km[e.dataset.keep]; if (k) { e.scrollLeft = k[1]; e.scrollTop = k[2]; } });
   if (fid) { var n = document.getElementById(fid); if (n) { if (fval != null) n.value = fval; n.focus({ preventScroll: true }); if (sel) try { n.setSelectionRange(sel[0], sel[1]); } catch (e) { } } }
   if (!changed) window.scrollTo(0, y);
   if (PAGEMOUNT[S.route]) PAGEMOUNT[S.route](pg);
+  pgTocada(pg); pg._toc = false;
 }
 var PAGEMOUNT = {};
 
@@ -124,12 +204,14 @@ A.theme = function () { var d = !isDark(); document.documentElement.setAttribute
 function closeMore() { if (LAY.more) { LAY.more = null; drawerKill(); } }
 A.mclose = function () { setTimeout(closeMore, 0); };
 A.more = function () {
-  var list = [['metricas', 'Métricas', 'trend'], ['juego/premios', 'Premios', 'gift'], ['juego/progresion', 'Progresión', 'trend'], ['juego/temporadas', 'Temporadas', 'spark'], ['codigos/canjes', 'Canjes', 'chart'], ['juego/ranking', 'Ranking', 'trophy'], ['juego/servidor', 'Ajustes del juego', 'sliders'], ['juego/retos', 'Retos', 'zap'], ['juego/paises', 'Países', 'flag'], ['juego/cuentas', 'Cuentas', 'user'], ['juego/tienda', 'Tienda', 'store'], ['juego/escaparate', 'Escaparate', 'store'], ['proyecto/versiones', 'Versiones', 'layers'], ['proyecto/ideas', 'Ideas', 'bulb'], ['vivo/eventos', 'Eventos', 'cal'], ['vivo/motor', 'Eventos de juego', 'rocket'], ['codigos/unicos', 'Únicos fijos', 'key'], ['ajustes', 'Ajustes', 'sliders']];
   drawer({
     title: 'Más', auto: true, onClose: function () { LAY.more = null; },
     body: function () {
-      return '<div class="more-grid">' + list.map(function (x) { return '<a class="mg" href="#/' + x[0] + '"><span class="mgi">' + ic(x[2]) + '</span>' + esc(x[1]) + b20(x[0]) + '</a>'; }).join('') + '</div>' +
-        '<div class="col mt16"><button class="btn blk" data-a="palette">' + ic('search') + 'Buscar en todo el panel</button><button class="btn blk" data-a="theme">' + ic(isDark() ? 'sun' : 'moon') + (isDark() ? 'Tema claro' : 'Tema oscuro') + '</button><button class="btn blk ghost" data-a="logout">' + ic('logout') + 'Salir</button></div>';
+      return '<button class="btn blk mb16" data-a="palette">' + ic('search') + 'Buscar en todo el panel</button>' + NAV.map(function (g) {
+        var L = g.k ? g.items : g.items.filter(function (x) { return x[0] !== 'inicio'; }).concat([['ajustes', 'Ajustes', 'sliders']]);
+        return '<div class="mgs"><h4>' + esc(g.g || 'General') + '</h4><div class="more-grid">' + L.map(function (x) { return '<a class="mg" href="#/' + x[0] + '"' + (S.route === x[0] ? ' aria-current="page"' : '') + '>' + ic(x[2]) + '<span>' + esc(x[1]) + '</span>' + navCount(x[0]) + '</a>'; }).join('') + '</div></div>';
+      }).join('') +
+        '<div class="row mt16"><button class="btn grow" data-a="theme">' + ic(isDark() ? 'sun' : 'moon') + (isDark() ? 'Tema claro' : 'Tema oscuro') + '</button><button class="btn grow" data-a="logout">' + ic('logout') + 'Salir</button></div>';
     }
   });
   LAY.more = true;
@@ -167,7 +249,7 @@ A.syncinfo = function () {
 };
 A.flush = function () { ALLSEC.forEach(function (n) { var s = DB.s[n]; if (s && s.dirty) { s.retry = 0; saveSec(n); } }); drawerRefresh(); };
 A.lb = function (el) { lightbox(el.dataset.src || el.getAttribute('src'), el.dataset.cap); };
-A.lbi = function (el) { var k = el.dataset.k; if (IMGS[k]) lightbox(IMGS[k], el.dataset.cap); };
+A.lbi = function (el) { var k = el.dataset.k; if (imgK(k)) lightbox(imgK(k), el.dataset.cap); };
 A.copy = function (el) { copyTxt(el.dataset.t, el.dataset.msg || 'Copiado: ' + el.dataset.t); };
 A.go = function (el) { go(el.dataset.r, el.dataset.q ? JSON.parse(el.dataset.q) : null); };
 A.addimg = function (el) { pickImage(el.dataset.n, el.dataset.id); };
@@ -262,7 +344,8 @@ document.addEventListener('keydown', function (e) {
   if (e.key === '/' && t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT' && !LAY.dr && !LAY.md.length) { e.preventDefault(); A.palette(); }
 });
 window.addEventListener('hashchange', route);
-window.addEventListener('scroll', function () { var t = $('#top'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
+window.addEventListener('scroll', function () { var t = $('#top'); if (t) t.classList.toggle('scrolled', window.scrollY > 4); saltoAct(); }, { passive: true });
 window.addEventListener('beforeunload', function (e) { if (pending()) { e.preventDefault(); e.returnValue = ''; } });
-document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !editando()) { refreshPanel(); rloadAll(); } });
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && !editando() && Date.now() - VISTO > 45000) { VISTO = Date.now(); refreshPanel(); rloadAll(); } });
+var VISTO = Date.now();
 window.addEventListener('online', function () { flushAll(); if (DB.src !== 'supabase') retryLoad(); });

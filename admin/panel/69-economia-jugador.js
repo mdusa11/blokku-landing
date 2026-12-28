@@ -50,7 +50,7 @@ function jeLoad() {
 }
 function jeLoadSum() {
   jeSaLoad();
-  rpc('admin_economia_resumen', {}, { nomiss: true }).then(function (r) { JE.sum = r || {}; JE.sumErr = null; }, function (e) { JE.sumErr = e; }).then(function () { repaint(); });
+  rpc('admin_economia_resumen', {}, { nomiss: true }).then(function (r) { JE.sum = r || {}; JE.sumErr = null; }, function (e) { JE.sumErr = e; }).then(repaintSoon);
 }
 function jeReload() { JE.rows = null; JE.sum = null; jeLoad(); jeLoadSum(); repaint(); if (JE.f && JE.f.id) jeFicha(JE.f.id, true); }
 
@@ -82,8 +82,8 @@ function jeTops(s) {
   var tg = (s.top_gemas || []).map(function (x) { return { l: x.que === 'paquete' ? esc(pgPack(x.id)) : x.que === 'pase' ? 'Pase ' + esc(x.id) : jeObj(x.id), v: Number(x.compras) }; });
   var pp = (s.ingresos && s.ingresos.por_producto) || [];
   return '<div class="grid g2">' +
-    '<div class="card sec"><div class="ch">' + ic('db') + '<h3>Más comprado con Bloques</h3><span class="sub grow">Veces comprado</span></div><div class="cb">' + (tb.length ? hbars(tb) : '<p class="mut">Todavía no hay compras.</p>') + '</div></div>' +
-    '<div class="card sec"><div class="ch">' + ic('star') + '<h3>Más comprado con gemas</h3><span class="sub grow">Veces comprado</span></div><div class="cb">' + (tg.length ? hbars(tg) : '<p class="mut">Todavía no hay compras.</p>') + '</div></div>' +
+    '<div class="card sec"><div class="ch">' + ic('db') + '<h3>Más comprado con Bloques</h3><span class="sub grow">Veces comprado</span></div><div class="cb">' + (tb.length ? hbars(tb.slice(0, 8)) : '<p class="mut">Todavía no hay compras.</p>') + '</div></div>' +
+    '<div class="card sec"><div class="ch">' + ic('star') + '<h3>Más comprado con gemas</h3><span class="sub grow">Veces comprado</span></div><div class="cb">' + (tg.length ? hbars(tg.slice(0, 8)) : '<p class="mut">Todavía no hay compras.</p>') + '</div></div>' +
     '<div class="card sec"><div class="ch">' + ic('store') + '<h3>Ingresos por paquete de gemas</h3><span class="sub grow">USD, sin reembolsos ni pruebas</span></div><div class="cb">' +
     (pp.length ? hbars(pp.map(function (x) { return { l: '<span class="mono">' + esc(x.producto) + '</span> · ' + nf(x.compras) + ' compras', v: Math.round(Number(x.usd) * 100) / 100 }; })) : '<p class="mut">Todavía no hay ventas.</p>') + '</div></div></div>';
 }
@@ -91,20 +91,25 @@ function jeTh(k, t, num) {
   return '<th class="' + (num ? 'num ' : '') + 'je-th"><button type="button" class="je-sort" data-a="jeOrd" data-v="' + k + '" aria-pressed="' + (JE.orden === k) + '" title="Ordenar por ' + esc(t) + '">' + esc(t) + (JE.orden === k ? ic('chr', 'chev') : '') + '</button></th>';
 }
 function jeTabla(R) {
-  var d = '<div class="tw je-d"><table class="tbl"><thead><tr><th>Jugador</th>' + jeTh('bloques', 'Bloques', 1) + jeTh('gastado', 'Gastado', 1) + jeTh('gemas', 'Gemas', 1) + jeTh('dinero', 'Dinero', 1) +
+  var tot = R.length, lim = JE.lim || 50; R = R.slice(0, lim);
+  var mas = tot > lim ? '<div class="cb" style="text-align:center"><button class="btn sm" data-a="jeMas">Ver ' + Math.min(50, tot - lim) + ' más de ' + nf(tot - lim) + '</button></div>' : '';
+  if (isPhone()) return jeMovil(R) + mas;
+  return '<div class="tw je-d"><table class="tbl"><thead><tr><th>Jugador</th>' + jeTh('bloques', 'Bloques', 1) + jeTh('gastado', 'Gastado', 1) + jeTh('gemas', 'Gemas', 1) + jeTh('dinero', 'Dinero', 1) +
     '<th class="num">Compras</th><th>Actividad</th></tr></thead><tbody>' + R.map(function (j) {
       return '<tr class="clk" data-a="jeOpen" data-id="' + esc(j.id) + '" tabindex="0" role="link"><td><b>' + jeBandera(j.pais) + jeNom(j) + '</b>' + (j.pase_premium ? ' ' + chipN('pase', 'ok') : '') + jeSaChip(j.id) + '<div class="xs faint mono">' + esc(String(j.id).slice(0, 8)) + '…</div></td>' +
         '<td class="num"><b>' + nf(j.bloques) + '</b><div class="xs mut">ganó ' + nf(j.ganado) + '</div></td><td class="num">' + nf(j.gastado) + '</td>' +
         '<td class="num"><b>' + nf(j.gemas) + '</b><div class="xs mut">compró ' + nf(j.gemas_compradas) + ' · gastó ' + nf(j.gemas_gastadas) + '</div></td>' +
         '<td class="num">' + jeUsdCel(j.dinero_usd) + '</td><td class="num">' + nf(j.compras) + '</td>' +
         '<td class="xs">' + (j.actividad ? '<span title="' + esc(fdt(j.actividad)) + '">' + esc(relT(j.actividad)) + '</span>' : '<span class="mut">—</span>') + '</td></tr>';
-    }).join('') + '</tbody></table></div>';
-  var m = '<div class="list je-m">' + R.map(function (j) {
+    }).join('') + '</tbody></table></div>' + mas;
+}
+A.jeMas = function () { JE.lim = (JE.lim || 50) + 50; paintPage(); };
+function jeMovil(R) {
+  return '<div class="list je-m">' + R.map(function (j) {
     return '<button type="button" class="li je-li" data-a="jeOpen" data-id="' + esc(j.id) + '"><div class="t"><b>' + jeBandera(j.pais) + jeNom(j) + '</b>' + jeSaChip(j.id) +
       '<span><span style="color:' + JE_BLQ + '"><b>' + nf(j.bloques) + '</b> Bloques</span> · <span style="color:' + JE_GEM + '"><b>' + nf(j.gemas) + '</b> gemas</span></span>' +
       '<span>' + (Number(j.dinero_usd) > 0 ? esc(jeUsd(j.dinero_usd)) + ' USD · ' : '') + nf(j.compras) + (j.compras === 1 ? ' compra' : ' compras') + (j.pase_premium ? ' · pase' : '') + (j.actividad ? ' · ' + esc(relT(j.actividad)) : '') + '</span></div>' + ic('chr') + '</button>';
   }).join('') + '</div>';
-  return d + m;
 }
 function vEconomia() {
   if (!JE.started) { JE.started = true; jeLoad(); jeLoadSum(); }
@@ -124,7 +129,7 @@ function vEconomia() {
 }
 VIEWS['juego/economia'] = vEconomia;
 I.jeQ = debounce(function (el) { JE.q = el.value; if (JE.vista === 'sa') repaint(); else jeLoad(); }, 300);
-A.jeOrd = function (el) { if (JE.orden === el.dataset.v) return; JE.orden = el.dataset.v; jeLoad(); repaint(); };
+A.jeOrd = function (el) { if (JE.orden === el.dataset.v) return; JE.lim = 0; JE.orden = el.dataset.v; jeLoad(); repaint(); };
 A.jeReload = function () { jeReload(); };
 
 /* ---------- ficha ---------- */

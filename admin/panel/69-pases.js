@@ -1,7 +1,7 @@
 /* ================= PASES DE BATALLA: LÍNEA DEL TIEMPO Y COMPARATIVA (solo lectura) ================= */
 // Contenido de cada nivel: admin/panel/datos-temporadas.js (var TPD), generado con scripts/gen-temporadas.mjs
 // desde lib/pase/*.json de la app. Fechas y gemas: admin_solo_gemas; Bloques y protectores: admin_pase_bloques
-// (los mismos datos que usa «Solo gemas › Pase»). Si el servidor difiere del JSON, la casilla se marca.
+// (los mismos datos que usa «Paquetes de gemas › Pase»). Si el servidor difiere del JSON, la casilla se marca.
 (function () {
   var g = NAV.filter(function (x) { return x.k === 'juego'; })[0];
   if (g && !g.items.some(function (i) { return i[0] === 'juego/pases'; })) {
@@ -17,11 +17,11 @@ AYUDA['juego/pases'] = {
   cuando: 'Antes de diseñar o ajustar una temporada nueva (para que no sea más pobre ni más rica que la anterior), al revisar si el premium vale lo que cuesta, o para ver cuántos días faltan para que empiece o termine un pase.',
   como: [
     '<b>De dónde salen los datos:</b> los premios de cada nivel vienen de la app (archivos lib/pase/temporada_N.json) y se copian a este panel con <span class="mono">node scripts/gen-temporadas.mjs</span>; hay que correrlo (y volver a compilar el panel) cada vez que cambie una temporada de la app. Las <b>fechas, las gemas por nivel, los Bloques y los protectores</b> se leen en vivo del servidor, así que coinciden con lo que de verdad paga.',
-    '<b>Casilla marcada «Servidor»:</b> el servidor paga un valor distinto al del JSON de la app (por ejemplo corregiste los Bloques de un nivel en «Solo gemas › Pase»). El jugador recibe el del servidor, aunque la casilla de la app enseñe el suyo.',
+    '<b>Casilla marcada «Servidor»:</b> el servidor paga un valor distinto al del JSON de la app (por ejemplo corregiste los Bloques de un nivel en «Paquetes de gemas › Pase»). El jugador recibe el del servidor, aunque la casilla de la app enseñe el suyo.',
     '<b>Exclusivo</b> = solo se gana en ese pase (no se vende ni sale por código). <b>Paquete mítico</b> (estrella) = el paquete completo de 6 piezas.',
     '<b>Valor aproximado en Bloques:</b> Bloques que da + cosméticos comunes (3,000), raros (9,000) y épicos (24,000) al precio de la tienda. Los legendarios y míticos no se venden con Bloques, así que no suman. Es una guía para comparar, no un precio real.',
     '<b>Cuánto regresa el premium:</b> las gemas del carril premium contra el precio del pase en gemas; si se cambiara todo el valor en Bloques por gemas al tipo de cambio de la tienda, se suma también.',
-    '<b>Para editar</b> gemas, Bloques o fechas usa el botón «Editar en Solo gemas › Pase» de cada temporada.',
+    '<b>Para editar</b> gemas, Bloques o fechas usa el botón «Editar en Paquetes de gemas › Pase» de cada temporada.',
     '<b>Cómo va la gente:</b> por temporada, quién compró el premium, qué tan avanzado va cada jugador (gratis y premium), cuántos ya lo completaron y qué tan difícil se le está haciendo a la gente. <b>El nivel lo reporta el teléfono del jugador</b> (cuando sube de nivel, abre el pase o cierra la temporada, máximo una vez por minuto): es <b>estadística, no dinero</b>. No paga ni abre nada, y un teléfono modificado podría mandar un nivel falso; lo que se cobra (gemas y Bloques) lo valida siempre el servidor aparte.',
     '<b>Compradores</b> y <b>gemas del pase</b> sí salen de las compras reales del servidor (premium comprado con gemas). <b>Activos</b> = reportaron su nivel en los últimos 7 días. <b>Completado</b> = llegó al último nivel. <b>Medianas de días</b> = días desde que empezó la temporada hasta que el jugador reportó por primera vez el nivel 10, 20 y 30.',
     '<b>Indicador de dificultad:</b> compara el nivel de la mediana de los jugadores con el nivel esperado hoy (niveles de la temporada × días transcurridos ÷ duración; es decir, llegar al último nivel justo al terminar). Menos de 75 % de lo esperado = va lento (baja XP por nivel o da más XP por misión); entre 75 % y 125 % = va bien. Con menos de 5 jugadores reportando no se juzga.',
@@ -183,7 +183,7 @@ function tpTCard(t, ahora) {
     '<div class="sm" style="margin-top:8px"><b>' + esc(fdt(t.inicio, true)) + '</b> → <b>' + esc(tpFin(t.fin)) + '</b></div>' +
     '<div class="xs mut">' + esc(tpRelativo(t, ahora)) + ' · dura ' + nf(dias) + ' días · ' + nf(t.niveles || (t.d && t.d.niveles.length) || 0) + ' niveles</div>' +
     (avisos ? '<div class="chips" style="margin-top:8px">' + avisos + '</div>' : '') +
-    '<div style="margin-top:10px"><button class="btn sm" data-a="tpEdit" data-id="' + esc(t.id) + '">' + ic('edit') + 'Editar en Solo gemas › Pase</button></div></div>';
+    '<div style="margin-top:10px"><button class="btn sm" data-a="tpEdit" data-id="' + esc(t.id) + '">' + ic('edit') + 'Editar en Paquetes de gemas › Pase</button></div></div>';
 }
 A.tpEdit = function (el) {
   if (typeof SG !== 'undefined') { SG.tab = 'pase'; SG.tsel = el.dataset.id; SG.pbsel = el.dataset.id; }
@@ -429,7 +429,7 @@ A.tpsJug = function (el) { go('juego/economia', { open: 'je:' + el.dataset.id })
 /* ---------- vista ---------- */
 function vPases() {
   var o1 = rm('solo_gemas'), o2 = rm('pase_bloques'), d = tpData();
-  var h = pageHead('Pases de batalla', 'Las temporadas en una <b>línea del tiempo</b> y, nivel por nivel, <b>qué trae cada una</b> para compararlas. Solo lectura: para cambiar algo usa «Solo gemas › Pase».', '<button class="btn" data-a="tpReload">' + ic('refresh') + 'Recargar</button>');
+  var h = pageHead('Pases de batalla', 'Las temporadas en una <b>línea del tiempo</b> y, nivel por nivel, <b>qué trae cada una</b> para compararlas. Solo lectura: para cambiar algo usa «Paquetes de gemas › Pase».', '<button class="btn" data-a="tpReload">' + ic('refresh') + 'Recargar</button>');
   if (!d) return h + '<div class="card">' + emptyBox('db', 'Faltan los datos de las temporadas', 'Corre node scripts/gen-temporadas.mjs en blokku-landing y vuelve a compilar el panel.') + '</div>';
   var avisos = '';
   if (o1 && o1.err) avisos += '<div class="ban">' + ic('warn') + '<div class="tx"><b>No se pudieron leer las fechas y gemas del servidor</b>' + (o1.err.code === 'sin_sql' ? 'Falta correr ' + esc(SQLF.solo_gemas) + '. ' : esc(o1.err.message) + '. ') + 'Se muestran las fechas y premios del JSON de la app, sin comprobar contra el servidor.</div></div>';
@@ -437,7 +437,7 @@ function vPases() {
   if (o2 && o2.err) avisos += '<div class="ban">' + ic('warn') + '<div class="tx"><b>No se pudieron leer los Bloques del servidor</b>' + (o2.err.code === 'sin_sql' ? 'Falta correr ' + esc(SQLF.pase_bloques) + '. ' : esc(o2.err.message) + '. ') + 'No se puede comprobar que los Bloques y protectores coincidan con el servidor.</div></div>';
   var ts = tpTemps(), ahora = tpAhora();
   var dist = ts.filter(function (t) { return tpNDif(t) > 0; });
-  if (dist.length) avisos += '<div class="ban">' + ic('warn') + '<div class="tx"><b>El servidor paga distinto a la app en ' + esc(dist.map(function (t) { return t.etq; }).join(' y ')) + '</b>Las casillas con «Servidor» enseñan lo que de verdad se paga (se cambió en «Solo gemas › Pase» o el JSON de la app ya cambió y falta regenerar los datos).</div></div>';
+  if (dist.length) avisos += '<div class="ban">' + ic('warn') + '<div class="tx"><b>El servidor paga distinto a la app en ' + esc(dist.map(function (t) { return t.etq; }).join(' y ')) + '</b>Las casillas con «Servidor» enseñan lo que de verdad se paga (se cambió en «Paquetes de gemas › Pase» o el JSON de la app ya cambió y falta regenerar los datos).</div></div>';
   return h + avisos + tpTimeline(ts, ahora) + tpsSeccion(ts, ahora) + tpFiltros(ts) + tpTotales(ts) + tpComparativa(ts);
 }
 VIEWS['juego/pases'] = vPases;

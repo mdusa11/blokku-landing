@@ -14,7 +14,7 @@ const P = new URL('../admin/panel/', import.meta.url);
 const parts = readdirSync(P).sort();
 const css = parts.filter((f) => f.endsWith('.css')).map((f) => readFileSync(new URL(f, P), 'utf8')).join('\n');
 const js = parts.filter((f) => f.endsWith('.js')).map((f) => `/* ${f} */\n` + readFileSync(new URL(f, P), 'utf8')).join('\n');
-const inject = 'var PREVIEW=true;\nvar SEED_DOC=' + JSON.stringify(SEED) + ';\nvar IMGS={};\nvar MAPA={};\nvar CODES=[];\nvar CAPS={};\nvar V1H={};\n';
+const inject = 'var PREVIEW=true;\nvar SEED_DOC=' + JSON.stringify(SEED) + ';\nvar IMGS={};\nvar PACKS=[];\nvar MAPA={};\nvar CODES=[];\nvar CAPS={};\nvar V1H={};\n';
 const html = readFileSync(new URL('../admin/app.html', import.meta.url), 'utf8')
   .replace('/*STYLE*/', () => css).replace('/*APP*/', () => js).replace('/*INJECT*/', () => inject)
   .replace(/<link[^>]*fonts\.g[^>]*>/g, '');

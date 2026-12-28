@@ -21,9 +21,9 @@ N20['juego/solo-gemas'] = 1;
   var g = NAV.filter(function (x) { return x.k === 'juego'; })[0];
   if (g && !g.items.some(function (i) { return i[0] === 'juego/solo-gemas'; })) {
     var at = -1; g.items.forEach(function (i, n) { if (i[0] === 'juego/gemas') at = n; });
-    g.items.splice(at >= 0 ? at + 1 : g.items.length, 0, ['juego/solo-gemas', 'Solo gemas', 'gift']);
+    g.items.splice(at >= 0 ? at + 1 : g.items.length, 0, ['juego/solo-gemas', 'Paquetes de gemas', 'gift']);
   }
-  ROUTES['juego/solo-gemas'] = { t: 'Solo gemas', ic: 'gift', g: g ? g.g : 'Juego', k: 'juego' };
+  ROUTES['juego/solo-gemas'] = { t: 'Paquetes de gemas', ic: 'gift', g: g ? g.g : 'Juego', k: 'juego' };
 })();
 AYUDA['juego/solo-gemas'] = {
   que: 'El modelo «SOLO GEMAS»: con dinero real la app solo vende PAQUETES DE GEMAS y «Sin anuncios». Todo lo demás se paga con gemas (el pase de temporada y lo exclusivo) o con Bloques (lo normal de la tienda). Aquí decides cuántas gemas da cada paquete, las ofertas con fecha, cuánto cuesta el pase y cuántas gemas regala por nivel, en qué moneda se vende cada artículo y los precios generales, y ves todo lo que se ha cambiado.',
@@ -630,8 +630,8 @@ A.sgHMas = function () { SG.hn = 1000; paintPage(); };
 /* ---------- vista ---------- */
 function vSoloGemas() {
   var o = rm('solo_gemas');
-  var h = pageHead('Solo gemas', 'Con dinero real solo se compran <b>paquetes de gemas</b> y «Sin anuncios». El pase y lo exclusivo cuestan <b>gemas</b>; lo normal sigue en <b>Bloques</b>. Aquí ajustas todo sin sacar versión.', '<button class="btn" data-a="sgReload">' + ic('refresh') + 'Recargar</button>');
-  if (o.err) return h + (o.err.code === 'sin_sql' ? '<div class="card">' + emptyBox('db', 'Falta correr ' + SQLF.solo_gemas, 'Está en Escritorio › Blokku › 02-Documentos › Supabase. Va después de 34-gemas.sql.') + '</div>' : rerr(o, 'Solo gemas'));
+  var h = pageHead('Paquetes de gemas', 'Con dinero real solo se compran <b>paquetes de gemas</b> y «Sin anuncios». El pase y lo exclusivo cuestan <b>gemas</b>; lo normal sigue en <b>Bloques</b>. Aquí ajustas todo sin sacar versión.', '<button class="btn" data-a="sgReload">' + ic('refresh') + 'Recargar</button>');
+  if (o.err) return h + (o.err.code === 'sin_sql' ? '<div class="card">' + emptyBox('db', 'Falta correr ' + SQLF.solo_gemas, 'Está en Escritorio › Blokku › 02-Documentos › Supabase. Va después de 34-gemas.sql.') + '</div>' : rerr(o, 'Paquetes de gemas'));
   var r = sgRows();
   if (!r) return h + skel(4);
   var ban = r.activa ? '' : '<div class="ban">' + ic('warn') + '<div class="tx"><b>Las gemas están apagadas</b>La app no enseña nada de gemas hasta que las enciendas en la sección «Gemas». Puedes preparar todo aquí mientras tanto.<div class="acts"><button class="btn sm" data-a="go" data-r="juego/gemas">Ir a Gemas</button></div></div></div>';

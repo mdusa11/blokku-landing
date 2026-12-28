@@ -67,20 +67,23 @@ A.pendDel = function (el) { drawerKill(); delItem('pendientes', el.dataset.id); 
 var VST = ['publicada', 'en revisión', 'lista', 'en desarrollo', 'idea'];
 function verChip(s) { return chipN(s, s === 'publicada' ? 'ok' : s === 'en revisión' ? 'warn' : s === 'lista' ? 'ac' : 'line'); }
 function vVersiones() {
-  var V = items('versiones').slice().sort(function (a, b) { var ia = a.android === 'idea' && a.ios === 'idea' ? 1 : 0, ib = b.android === 'idea' && b.ios === 'idea' ? 1 : 0; return ia - ib || cmpVer(b.version, a.version); });
+  var V = items('versiones').slice().sort(function (a, b) { return cmpVer(b.version, a.version); });
+  tndLoad();
   var h = pageHead('Versiones', 'Qué trae cada versión, cómo va en cada tienda, qué falta para publicarla y cómo se ve.', '<button class="btn pri" data-a="verNew">' + ic('plus') + 'Versión</button>',
     undefined);
-  h += '<div class="col gap16">' + V.map(function (v) {
+  h += '<div class="col gap16">' + V.map(function (v, vi) {
+    var fuera = verEf(v, 'android') === 'publicada' && verEf(v, 'ios') === 'publicada' && vi > 0;
+    if (fuera && !S.open['v_' + v.id]) return '<div class="card"><button type="button" class="li clk verc" data-a="verAbre" data-id="' + esc(v.id) + '" aria-expanded="false"><span class="vnum">' + esc(v.version) + '</span><div class="t"><span class="ell">' + esc(String(v.contenido || '').split('\n').filter(Boolean).slice(0, 3).join(' · ') || 'Sin notas') + '</span></div>' + chip('Publicada', 'ok') + ic('chd', 'faint') + '</button></div>';
     var ck = v.checklist || [], d = ck.filter(function (c) { return c.d; }).length, caps = CAPS[v.id] || [], gs = {}, go2 = [];
     caps.forEach(function (c) { if (!gs[c.g]) { gs[c.g] = []; go2.push(c.g); } gs[c.g].push(c); });
     var x = '<div class="card ver"><div class="verh"><span class="vnum">' + esc(v.version) + '</span><div class="plat">' +
-      ['android', 'ios'].map(function (pl) { return '<label class="pl"><b>' + (pl === 'ios' ? 'iOS' : 'Android') + '</b><select class="sel" data-c="verSt" data-id="' + esc(v.id) + '" data-p="' + pl + '" aria-label="Estado en ' + pl + '">' + opts(VST, v[pl]) + '</select></label>'; }).join('') + '</div><span class="grow"></span>' + (ck.length ? ring(d / ck.length) : '') + '<button class="btn sm" data-a="verEdit" data-id="' + esc(v.id) + '">' + ic('edit') + 'Editar</button></div>';
+      ['android', 'ios'].map(function (pl) { return '<label class="pl"><b>' + (pl === 'ios' ? 'iOS' : 'Android') + '</b><select class="sel" data-c="verSt" data-id="' + esc(v.id) + '" data-p="' + pl + '" aria-label="Estado en ' + pl + '">' + opts(VST, verEf(v, pl)) + '</select></label>'; }).join('') + '</div><span class="grow"></span>' + (ck.length ? ring(d / ck.length) : '') + '<button class="btn sm" data-a="verEdit" data-id="' + esc(v.id) + '">' + ic('edit') + 'Editar</button></div>';
     if (v.espera || v.rama) x += '<div class="row mt8 sm mut">' + (v.espera ? chip('En espera de ' + v.espera, 'warn', 'clock') : '') + (v.rama ? '<span>Rama: <span class="mono">' + esc(v.rama) + '</span></span>' : '') + '</div>';
     x += '<div class="vb"><div><h4>Qué trae</h4><ul class="cn">' + String(v.contenido || '').split('\n').filter(Boolean).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>' +
       '<div><h4>Checklist · ' + d + ' de ' + ck.length + '</h4>' + (ck.length ? '<div class="bar ok mb8"><i style="width:' + Math.round(d * 100 / ck.length) + '%"></i></div>' : '') +
       ck.map(function (c, i) { return '<label class="ck' + (c.d ? ' d' : '') + '"><input type="checkbox" class="cbx" data-c="ckTog" data-id="' + esc(v.id) + '" data-i="' + i + '"' + (c.d ? ' checked' : '') + '><span>' + esc(c.t) + '</span><button class="btn xs ic ghost x" data-a="ckDel" data-id="' + esc(v.id) + '" data-i="' + i + '" aria-label="Quitar punto">' + ic('x') + '</button></label>'; }).join('') +
       '<div class="row mt8 nw"><input class="in sm" id="cka_' + esc(v.id) + '" data-ck="' + esc(v.id) + '" placeholder="Agregar un punto…" maxlength="160"><button class="btn sm" data-a="ckAdd" data-id="' + esc(v.id) + '">' + ic('plus') + '</button></div></div></div>';
-    go2.forEach(function (g) { x += '<div class="dsec"><h4>' + esc(g) + '</h4><div class="shots" data-keep="sh_' + esc(v.id + g) + '">' + gs[g].map(function (c) { return '<figure><img loading="lazy" alt="' + esc(c.l) + '" src="' + IMGS[c.k] + '" data-a="lbi" data-k="' + c.k + '" data-cap="' + esc(c.l) + '"><figcaption>' + esc(c.l) + '</figcaption></figure>'; }).join('') + '</div></div>'; });
+    go2.forEach(function (g) { x += '<div class="dsec"><h4>' + esc(g) + '</h4><div class="shots" data-keep="sh_' + esc(v.id + g) + '">' + gs[g].map(function (c) { return '<figure><img loading="lazy" alt="' + esc(c.l) + '" src="' + (imgK(c.k) || BLANK) + '" data-a="lbi" data-k="' + c.k + '" data-cap="' + esc(c.l) + '"><figcaption>' + esc(c.l) + '</figcaption></figure>'; }).join('') + '</div></div>'; });
     x += '<div class="dsec"><h4>Mis imágenes</h4><div class="uimgs">' + uimgs('versiones', v) + '</div></div>';
     return x + '</div>';
   }).join('') + '</div>';
@@ -92,6 +95,7 @@ C.ckTog = function (el) { var v = item('versiones', el.dataset.id); if (!v) retu
 A.ckDel = async function (el, ev) { ev.preventDefault(); var v = item('versiones', el.dataset.id); if (!v) return; var ck = clone(v.checklist || []), it = ck[+el.dataset.i]; if (!await confirmDlg({ title: '¿Quitar este punto?', text: it.t, ok: 'Quitar', danger: true })) return; ck.splice(+el.dataset.i, 1); patchItem('versiones', v.id, { checklist: ck }); repaint(); };
 A.ckAdd = function (el) { ckAdd(el.dataset.id); };
 function ckAdd(id) { var i = document.getElementById('cka_' + id), t = i && i.value.trim(); if (!t) return; var v = item('versiones', id); patchItem('versiones', id, { checklist: (v.checklist || []).concat([{ t: t, d: false }]) }); i.value = ''; repaint(); setTimeout(function () { var n = document.getElementById('cka_' + id); if (n) n.focus(); }, 30); }
+A.verAbre = function (el) { S.open['v_' + el.dataset.id] = true; paintPage(); };
 A.verNew = function () { verForm(null); };
 A.verEdit = function (el) { verForm(item('versiones', el.dataset.id)); };
 function verForm(v0) {

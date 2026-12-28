@@ -89,7 +89,7 @@ for (const p of ['/play', '/play/', '/p', '/p/']) {
   ok(r.status === 302 && r.headers.get('location') === 'https://blokku.online/?utm_source=sticker&utm_medium=qr', `${p} otros -> landing`);
 }
 r = await get('/admin');
-ok(r.status === 200 && r.headers.get('cache-control') === 'no-store' && /noindex/.test(r.headers.get('x-robots-tag')), '/admin intacto');
+ok(r.status === 200 && r.headers.get('cache-control') === 'private, no-cache' && /noindex/.test(r.headers.get('x-robots-tag')), '/admin intacto');
 r = await get('/.well-known/assetlinks.json');
 ok((await r.text()) === 'asset', 'otras rutas -> assets');
 

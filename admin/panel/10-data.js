@@ -366,7 +366,7 @@ function rload(k, quiet) {
   if (o.loading) return o.p;
   o.loading = true; if (!quiet) o.err = null;
   o.p = rpc(RFN[k], {}, { anon: k === 'config' }).then(function (r) { o.rows = k === 'config' ? r : (r || []); o.err = null; o.t = Date.now(); },
-    function (e) { o.err = e; }).then(function () { o.loading = false; repaint(); });
+    function (e) { o.err = e; }).then(function () { o.loading = false; repaintSoon(); });
   return o.p;
 }
 function rloadAll() { ['codigos', 'eventos', 'avisos', 'canjes', 'config', 'rkres', 'errores'].forEach(function (k) { rload(k, true); }); metLoad(true); }

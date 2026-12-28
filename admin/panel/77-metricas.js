@@ -14,7 +14,7 @@ function metLoad(rng, quiet) {
     var t = dn(todayS());
     rpc('admin_metricas', { p_desde: iso(t - n + 1), p_hasta: todayS() }, { nomiss: true })
       .then(function (r) { o.rows = r; o.err = null; o.t = Date.now(); }, function (e) { o.err = e; })
-      .then(function () { o.loading = false; repaint(); });
+      .then(function () { o.loading = false; repaintSoon(); });
   });
 }
 function met(n) { if (!MET[n]) metLoad(n); return MET[n]; }
@@ -22,10 +22,10 @@ function mtPct(v) { return v == null ? '—' : Number(v).toLocaleString('es-MX',
 function mtNum(v, d) { return v == null ? '—' : Number(v).toLocaleString('es-MX', { maximumFractionDigits: d == null ? 1 : d }); }
 function mtVacio(r) { return !r || !r.totales || !r.totales.instalaciones; }
 function mtSinSql() {
-  return emptyBox('db', 'Falta correr ' + SQLF.metricas + ' en Supabase', 'Solo hace falta el día que salga la 1.0.6 (antes ninguna versión manda métricas). Está en Escritorio › Blokku › 02-Documentos › Supabase: ábrelo, copia todo, pégalo en Supabase › SQL Editor y presiona Run.');
+  return emptyBox('db', 'Falta correr ' + SQLF.metricas + ' en Supabase', 'Está en Escritorio › Blokku › 02-Documentos › Supabase: ábrelo, copia todo, pégalo en Supabase › SQL Editor y presiona Run.');
 }
 function mtEspera() {
-  return emptyBox('trend', 'Llegan cuando salga la 1.0.6', 'Cada teléfono con la 1.0.6 manda un resumen anónimo al día: si abrió la app y cuántas partidas jugó. En cuanto la primera persona la abra, aquí se ve.');
+  return emptyBox('trend', 'Sin datos en este rango', 'Cada teléfono manda un resumen anónimo al día: si abrió la app y cuántas partidas jugó. Prueba con un rango más largo.');
 }
 
 /* ---------- gráfica: activos (área) y nuevos (barras) por día ---------- */
@@ -94,7 +94,7 @@ function vMetricas() {
   if (mtVacio(r)) return h + '<div class="card">' + mtEspera() + '</div>';
   var T = r.totales;
   h += mtKpis(r);
-  h += '<div class="card mt16"><div class="ch">' + ic('trend') + '<h3>Activos y nuevos por día</h3><span class="sub grow">' + plural(T.activos, 'jugador') + ' en ' + plural(rng, 'día') + ' · ' + plural(T.nuevos, 'nuevo') + (T.veteranos ? ' · ' + nf(T.veteranos) + ' de antes' : '') + '</span>' + (r.ultimo ? '<span class="xs mut nowrap">Último dato ' + esc(relT(r.ultimo)) + '</span>' : '') + '</div><div class="cb">' + mtChart(r.dias || []) + '</div></div>';
+  h += '<div class="card mt16"><div class="ch">' + ic('trend') + '<h3>Activos y nuevos por día</h3><span class="sub grow">' + plural(T.activos, 'jugador', 'jugadores') + ' en ' + plural(rng, 'día') + ' · ' + plural(T.nuevos, 'nuevo') + (T.veteranos ? ' · ' + nf(T.veteranos) + ' de antes' : '') + '</span>' + (r.ultimo ? '<span class="xs mut nowrap">Último dato ' + esc(relT(r.ultimo)) + '</span>' : '') + '</div><div class="cb">' + mtChart(r.dias || []) + '</div></div>';
   h += '<div class="split sec"><div class="card"><div class="ch">' + ic('refresh') + '<h3>Retención por día de llegada</h3><span class="sub">Cohortes</span></div><div class="cb">' + mtCohortes(r.cohortes || []) + '</div></div>';
   var P = r.plataformas || [], pv = function (k) { var x = P.filter(function (p) { return p.clave === k; })[0]; return x ? x.jugadores : 0; };
   var parts = Object.keys(MT_PLAT).map(function (k) { return { v: pv(k), c: MT_PLAT[k][1], l: MT_PLAT[k][0] }; }).filter(function (x) { return x.v; });
@@ -104,20 +104,6 @@ function vMetricas() {
   h += '<div class="grid g2 sec" style="align-items:start"><div class="card"><div class="ch">' + ic('layers') + '<h3>Versiones</h3><span class="sub">Última que usó cada jugador</span></div><div class="cb">' + mtReparto(r.versiones, function (v) { return v ? 'v' + esc(v) : '<span class="mut">sin versión</span>'; }, T.activos) + '</div></div>' +
     '<div class="card"><div class="ch">' + ic('flag') + '<h3>Países</h3><span class="sub">Top 20</span></div><div class="cb">' + mtReparto(r.paises, function (c) { return (rkFlag(c) + ' ') + esc(rkPais(c)); }, T.activos) + '</div></div></div>';
   return h;
-}
-
-/* ---------- tarjeta en Inicio ---------- */
-function mtCard() {
-  var o = met(30), r = o.rows, k = r && r.kpi;
-  var h = '<div class="card"><div class="ch">' + ic('trend') + '<h3>Jugadores</h3><span class="sub grow">' + (k ? 'Hoy, 7 y 30 días' : '') + '</span><a class="btn ghost xs" href="#/metricas">Ver métricas</a></div>';
-  if (o.err) return h + '<div class="cb">' + (o.err.code === 'sin_sql' ? '<p class="mut sm">Llegan cuando salga la 1.0.6. Ese día corre <span class="path">' + esc(SQLF.metricas) + '</span> en Supabase.</p>' : '<p class="mut sm">' + esc(o.err.message) + '</p>') + '</div></div>';
-  if (!r) return h + '<div class="cb"><div class="sk skl"></div><div class="sk skl" style="width:60%"></div></div></div>';
-  if (mtVacio(r)) return h + '<div class="cb"><p class="mut sm" style="margin:0">Llegan cuando salga la 1.0.6: cada teléfono manda un resumen anónimo al día.</p></div></div>';
-  var cell = function (l, v, s) { return '<div class="mt-mini"><span>' + esc(l) + '</span><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>'; };
-  return h + '<div class="cb"><div class="mt-minis">' +
-    cell('Activos hoy', nf(k.activos_hoy), 'ayer ' + nf(k.activos_ayer)) + cell('7 días', nf(k.activos_7)) + cell('30 días', nf(k.activos_30)) +
-    cell('Nuevos hoy', nf(k.nuevos_hoy)) + cell('Retención D1', mtPct(k.d1)) + cell('Retención D7', mtPct(k.d7)) + '</div>' +
-    '<div class="mt8">' + spark((r.dias || []).map(function (d) { return d.activos; }), 320, 46).replace('class="spark"', 'class="spark mt-spark"') + '</div><div class="xs mut">Activos por día, últimos 30 días · ' + mtNum(k.partidas_media) + ' partidas por jugador al día</div></div></div>';
 }
 
 A.mtRng = function (el) { S.f.mtr = Number(el.dataset.v); paintPage(); };

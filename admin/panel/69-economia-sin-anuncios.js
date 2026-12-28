@@ -20,7 +20,7 @@ function jeSaLoad() {
       var ids = (x.cuentas || []).concat([x.jugador]);
       ids.forEach(function (id) { var o = JE.saMap[id]; if (id && (!o || (o.reembolsado && !x.reembolsado))) JE.saMap[id] = x; });
     });
-  }, function (e) { JE.saErr = e; }).then(function () { repaint(); });
+  }, function (e) { JE.saErr = e; }).then(repaintSoon);
 }
 function jeSaTienda(t) { return t ? JE_TIENDA[t] || t : '—'; }
 function jeSaPrecio(x) {

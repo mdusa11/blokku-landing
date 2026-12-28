@@ -2,8 +2,8 @@
 function spark(vals, w, h) {
   w = w || 96; h = h || 34; var mx = Math.max.apply(null, vals.concat([1])), n = vals.length, pts = vals.map(function (v, i) { return [(i * (w - 4) / Math.max(1, n - 1)) + 2, h - 3 - (v / mx) * (h - 8)]; });
   var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
-  var id = 'sg' + Math.random().toString(36).slice(2, 7);
-  return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5b4cf0" stop-opacity=".28"/><stop offset="1" stop-color="#5b4cf0" stop-opacity="0"/></linearGradient></defs><path d="' + d + ' L' + (w - 2) + ' ' + h + ' L2 ' + h + 'Z" fill="url(#' + id + ')"/><path d="' + d + '" fill="none" stroke="#5b4cf0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + pts[n - 1][0].toFixed(1) + '" cy="' + pts[n - 1][1].toFixed(1) + '" r="2.6" fill="#e64aa0"/></svg>';
+  var id = 'sg' + w + 'x' + vals.join('_').slice(-60).replace(/[^\w]/g, '');
+  return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs><path d="' + d + ' L' + (w - 2) + ' ' + h + ' L2 ' + h + 'Z" fill="url(#' + id + ')"/><path d="' + d + '" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' + pts[n - 1][0].toFixed(1) + '" cy="' + pts[n - 1][1].toFixed(1) + '" r="2.6" fill="var(--accent)"/></svg>';
 }
 function bars(data, o) {
   o = o || {}; var n = data.length, mx = Math.max.apply(null, data.map(function (d) { return d.v; }).concat([1])), nice = mx <= 4 ? 4 : Math.ceil(mx / 4) * 4, every = Math.ceil(n / (o.ticks || 8));
@@ -49,73 +49,60 @@ function alertsList() {
   var en = erNuevos();
   if (en) { var er0 = erList().filter(function (x) { return x.estado === 'nuevo'; })[0]; out.push({ c: 'bad', i: 'warn', t: plural(en, 'error nuevo', 'errores nuevos') + ' en la app', s: er0 ? erTitulo(er0) : '', open: 'er:nuevos', r: 'proyecto/errores' }); }
   if (DB.ready) {
-    items('timeline').forEach(function (x) { if (x.estado === 'idea' || x.tipo === 'estreno') return; var d = dn(x.inicio) - t; if (d === 0 || d === 1) out.push({ c: 'info', i: 'spark', t: x.titulo + ' ' + (d ? 'empieza mañana' : 'empieza hoy'), s: x.notas || '', open: 'tl:' + x.id, r: 'juego/temporadas' }); });
-    items('versiones').forEach(function (v) { if (v.ios === 'en revisión' || v.android === 'en revisión') out.push({ c: 'info', i: 'layers', t: 'La versión ' + v.version + ' está en revisión' + (v.ios === 'en revisión' ? ' de Apple' : ' de Google'), s: v.ios === 'en revisión' ? 'Cuando la aprueben, se publica a mano en App Store Connect.' : '', r: 'proyecto/versiones' }); });
+    items('timeline').forEach(function (x) { if (!x.inicio || x.estado === 'idea' || x.tipo === 'estreno') return; var d = dn(x.inicio) - t; if (d === 0 || d === 1) out.push({ c: 'info', i: 'spark', t: x.titulo.replace(/^Drop: /, '') + ' ' + (d ? 'empieza mañana' : 'empieza hoy'), s: fdr(x.inicio, x.fin), open: 'tl:' + x.id, r: 'juego/temporadas' }); });
+    [['ios', 'Apple'], ['android', 'Google']].forEach(function (p) { var v = tndRev(p[0]); if (v) out.push({ c: 'info', i: 'layers', t: 'La ' + v.version + ' está en revisión de ' + p[1], s: tndPub(p[0]) ? 'Mientras, la tienda sigue con la ' + tndPub(p[0]) + '.' : '', r: 'proyecto/versiones' }); });
   }
   return out;
 }
+/* el evento ya está vivo en la app: su apunte del calendario sobra */
+function tlClave(s) { return norm(s).replace(/^drop:\s*/, '').replace(/\(.*?\)/g, '').replace(/\b20\d\d\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 function upcoming() {
-  var t = dn(todayS()), out = [];
-  var rep = {}; rows('eventos').forEach(function (e) { if (REPLACES[e.id] && e.activo) rep[REPLACES[e.id]] = 1; });
-  items('timeline').forEach(function (x) { var a = dn(x.inicio), b = dn(x.fin || x.inicio); if (x.tipo === 'estreno' || b < t || rep[x.id]) return; out.push({ d: a > t ? x.inicio : todayS(), live: a <= t, t: x.titulo, s: (x.estado === 'idea' ? 'Idea · ' : '') + fdr(x.inicio, x.fin), open: 'tl:' + x.id, r: 'juego/temporadas', idea: x.estado === 'idea' }); });
-  rows('eventos').forEach(function (e) { if (!e.activo || new Date(e.fin) < new Date()) return; var s = ymd(new Date(e.inicio)); out.push({ d: dn(s) > t ? s : todayS(), live: dn(s) <= t, t: (ml(e.nombre) || e.id) + ' (en la app)', s: 'Evento remoto · ' + fdt(e.inicio, 1) + ' → ' + fdt(e.fin, 1), open: 'ev:' + e.id, r: 'vivo/eventos' }); });
+  var t = dn(todayS()), out = [], rep = {};
+  rows('eventos').forEach(function (e) { if (!e.activo) return; if (REPLACES[e.id]) rep[REPLACES[e.id]] = 1; rep[tlClave(ml(e.nombre))] = 1; });
+  items('timeline').forEach(function (x) {
+    if (!x.inicio || x.tipo === 'estreno' || x.tipo === 'version' || rep[x.id] || rep[tlClave(x.titulo)]) return;
+    var a = dn(x.inicio), b = dn(x.fin || x.inicio); if (b < t) return;
+    out.push({ d: a > t ? x.inicio : todayS(), live: a <= t, t: x.titulo, s: fdr(x.inicio, x.fin), open: 'tl:' + x.id, r: 'juego/temporadas', idea: x.estado === 'idea' });
+  });
+  rows('eventos').forEach(function (e) { if (!e.activo || new Date(e.fin) < new Date()) return; var s = ymd(new Date(e.inicio)); out.push({ d: dn(s) > t ? s : todayS(), live: dn(s) <= t, t: ml(e.nombre) || e.id, s: 'En la app · ' + fdt(e.inicio, 1) + ' – ' + fdt(e.fin, 1), open: 'ev:' + e.id, r: 'vivo/eventos' }); });
   out.sort(function (a, b) { return dn(a.d) - dn(b.d) || (a.idea ? 1 : 0) - (b.idea ? 1 : 0); });
-  return out.slice(0, 7);
+  return out.slice(0, 6);
 }
 function vInicio() {
   var h = new Date().getHours(), sal = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches', d = new Date();
-  var out = '<div class="hero"><h1>' + sal + ', Manuel</h1><p>' + DSEM[d.getDay()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + d.getDate() + ' de ' + MES[d.getMonth()] + '. Esto es lo que pasa hoy en Blokku.</p>' +
-    '<div class="row"><button class="btn w" data-a="qDrop">' + ic('zap') + 'Lanzar drop</button><button class="btn" data-a="qAviso">' + ic('bell') + 'Nuevo aviso</button><button class="btn" data-a="qCodes">' + ic('ticket') + 'Crear códigos</button><button class="btn" data-a="qPend">' + ic('plus') + 'Pendiente</button></div></div>';
-  out += '<div style="margin:14px 0 0">' + whyHtml('inicio') + howHtml('inicio') + '</div>';
-  /* KPIs */
-  var rkr = rm('rkres'), cj = rm('canjes'), A = cjAgg(), d14 = lastDays(A.day, 14), w1 = d14.slice(7).reduce(function (a, x) { return a + x.v; }, 0), w0 = d14.slice(0, 7).reduce(function (a, x) { return a + x.v; }, 0);
-  var hoy = A.day[todayS()] || 0, ayer = A.day[iso(dn(todayS()) - 1)] || 0;
-  var C = rows('codigos'), cact = C.filter(function (c) { return cEst(c) === 'activo'; }).length, cuse = C.reduce(function (a, c) { return a + (c.usos || 0); }, 0);
-  var E = rows('eventos'), eact = E.filter(function (e) { return evEst(e) === 'activo'; }).length, eprox = E.filter(function (e) { return evEst(e) === 'proximo'; }).length;
-  var AV = rows('avisos'), aact = AV.filter(function (a) { return avEst(a) === 'activo'; }), vs = 0, cl = 0; aact.forEach(function (a) { vs += a.vistos || 0; cl += a.clics || 0; });
-  var ld = function (o) { return o && o.rows == null && !o.err ? '<span class="sk" style="display:inline-block;width:48px;height:26px"></span>' : null; };
-  var delta = w0 ? Math.round((w1 - w0) * 100 / w0) : null;
+  var out = '<div class="ph hi"><div class="tx"><h1>' + sal + ', Manuel</h1><p class="lead">' + DSEM[d.getDay()].replace(/^./, function (c) { return c.toUpperCase(); }) + ' ' + d.getDate() + ' de ' + MES[d.getMonth()] + '</p></div>' +
+    '<div class="acts"><button class="btn" data-a="qPend">' + ic('plus') + 'Pendiente</button><button class="btn" data-a="qCodes">' + ic('ticket') + 'Códigos</button><button class="btn" data-a="qAviso">' + ic('bell') + 'Aviso</button><button class="btn pri" data-a="qDrop">' + ic('zap') + 'Lanzar drop</button></div></div>';
+  /* números */
+  if (!JE.sum && !JE.sumErr && !JE.home) { JE.home = 1; jeLoadSum(); }
+  var sk = '<span class="sk" style="display:inline-block;width:52px;height:26px"></span>';
+  var M = met(30), mr = M.rows, k = mr && mr.kpi, mv = function (v) { return M.err ? '—' : k ? v() : sk; };
+  var serie = function (c) { return mr && mr.dias && mr.dias.length > 1 ? spark(mr.dias.map(function (x) { return x[c]; })) : ''; };
+  var rk = rm('rkres'), rr2 = rk.rows, cj = rm('canjes'), Ag = cjAgg(), d14 = lastDays(Ag.day, 14), w1 = d14.slice(7).reduce(function (a, x) { return a + x.v; }, 0), w0 = d14.slice(0, 7).reduce(function (a, x) { return a + x.v; }, 0);
   if (!RKN.rows && !RKN.err) rkNLoad();
-  var nuevosK = RKN.rows && RKN.rango === 'hoy' ? kpi('user', 'Nuevos hoy', nf(RKN.total), RKN.total ? 'Ver quiénes son →' : 'Nadie se ha registrado aún', '', 'juego/ranking').replace('data-a="go"', 'data-a="rkNuevosGo"') : '';
-  out += '<div class="kpis k6' + (erNuevos() || nuevosK ? ' k7' : '') + '">' +
-    kpi('trophy', 'Canjes hoy', ld(cj) || nf(hoy), cj.err ? 'Sin datos' : 'Ayer: ' + nf(ayer) + ' · códigos fijos', '', 'codigos/canjes') +
-    kpi('chart', 'Últimos 7 días', ld(cj) || nf(w1), cj.err ? 'Sin datos' : delta == null ? 'vs. semana anterior: —' : '<span class="delta ' + (delta >= 0 ? 'up' : 'dn') + '">' + (delta >= 0 ? '+' : '') + delta + ' %</span> vs. semana anterior', cj.rows ? spark(d14.map(function (x) { return x.v; })) : '', 'codigos/canjes') +
-    kpi('zap', 'Códigos activos', ld(RM.codigos) || nf(cact), nf(cuse) + ' canjes de rotativos', '', 'codigos/rotativos') +
-    kpi('cal', 'Eventos', ld(RM.eventos) || nf(eact) + '<small>activos</small>', eprox ? nf(eprox) + ' próximo' + (eprox > 1 ? 's' : '') : 'Ninguno próximo', '', 'vivo/eventos') +
-    kpi('trophy', 'Jugadores en ranking', ld(rkr) || (rkr.err ? '—' : nf(rkr.rows.jugadores)), rkr.err ? (rkr.err.code === 'sin_sql' ? 'Falta correr ' + SQLF.ranking : 'Sin datos') : nf(rkr.rows.activos_7d) + ' activos en 7 días', '', 'juego/ranking') +
-    kpi('bell', 'Avisos activos', ld(RM.avisos) || nf(aact.length), aact.length ? nf(vs) + ' vistos · ' + pct(cl, vs) + ' tocaron el botón' : 'Ninguno en la app ahora', '', 'vivo/avisos') +
-    nuevosK + (erNuevos() ? kpi('warn', 'Errores nuevos', nf(erNuevos()), erFatales() ? nf(erFatales()) + ' fatal' + (erFatales() > 1 ? 'es' : '') + ' · sin revisar' : 'Sin revisar', '', 'proyecto/errores') : '') +
+  var nRk = RKN.rows && RKN.rango === 'hoy' ? RKN.total : null, ing = JE.sum && JE.sum.ingresos, sa = JE.sa, usd = (ing ? Number(ing.usd || 0) : 0) + (sa ? Number(sa.usd || 0) : 0), nv = (ing ? ing.compras || 0 : 0) + (sa ? sa.compras || 0 : 0);
+  out += '<div class="kpis kh">' +
+    kpi('user', 'Jugaron hoy', mv(function () { return nf(k.activos_hoy); }), k ? 'Ayer ' + nf(k.activos_ayer) + ' · ' + nf(k.activos_7) + ' en 7 días' : 'Abrieron la app', serie('activos'), 'metricas') +
+    kpi('spark', 'Nuevos hoy', mv(function () { return nf(k.nuevos_hoy); }), k ? nf(mr.totales && mr.totales.nuevos) + ' en 30 días' : 'Primera vez', serie('nuevos'), 'metricas') +
+    kpi('refresh', 'Vuelven al otro día', mv(function () { return mtPct(k.d1); }), k ? 'A la semana: ' + mtPct(k.d7) : '', '', 'metricas') +
+    kpi('trophy', 'En el ranking', rr2 ? nf(rr2.jugadores) : rk.err ? '—' : sk, rr2 ? nf(rr2.activos_7d) + ' en 7 días' + (nRk ? ' · <b>' + nf(nRk) + ' hoy</b>' : '') : '', '', 'juego/ranking').replace(nRk ? 'data-a="go"' : '\u0000', 'data-a="rkNuevosGo"') +
+    kpi('store', 'Ventas', ing || sa ? (usd ? jeUsd(usd) + '<small>USD</small>' : nf(nv)) : JE.sumErr ? '—' : sk, ing || sa ? 'Sin anuncios: ' + nf(sa && sa.compras) + ' · gemas: ' + nf(ing && ing.compras) : '', '', 'juego/pagos') +
+    kpi('ticket', 'Canjes en 7 días', cj.rows ? nf(w1) : cj.err ? '—' : sk, 'Los 7 días antes: ' + nf(w0), cj.rows && w1 + w0 ? spark(d14.map(function (x) { return x.v; })) : '', 'codigos/canjes') +
     '</div>';
   /* columnas */
   var al = alertsList();
   out += '<div class="split sec"><div class="col gap16">';
-  out += '<div class="card"><div class="ch">' + ic('warn') + '<h3>Atención</h3><span class="sub">' + (al.length ? al.length + ' cosa' + (al.length > 1 ? 's' : '') : 'Todo en orden') + '</span></div>' +
-    (al.length ? al.slice(0, 8).map(function (a) { return '<div class="alert ' + a.c + ' li clk" data-a="openx" data-r="' + a.r + '" data-o="' + esc(a.open || '') + '"><span class="ai">' + ic(a.i) + '</span><div class="t"><b>' + esc(a.t) + '</b>' + (a.s ? '<span>' + esc(a.s) + '</span>' : '') + '</div>' + ic('chr', 'faint') + '</div>'; }).join('') :
-      '<div class="alert ok"><span class="ai">' + ic('check') + '</span><div class="t"><b>Nada urgente</b><span>No hay códigos agotados ni por vencer, eventos por empezar o terminar, errores nuevos ni puntajes sospechosos.</span></div></div>') + '</div>';
-  out += mtCard();
+  out += '<div class="card"><div class="ch">' + ic(al.length ? 'warn' : 'check') + '<h3>' + (al.length ? 'Atención' : 'Todo en orden') + '</h3><span class="sub">' + (al.length ? plural(al.length, 'cosa') : 'Nada urgente por ahora') + '</span></div>' +
+    al.slice(0, 6).map(function (a) { return '<div class="alert ' + a.c + ' li clk" data-a="openx" data-r="' + a.r + '" data-o="' + esc(a.open || '') + '"><span class="ai">' + ic(a.i) + '</span><div class="t"><b>' + esc(a.t) + '</b>' + (a.s ? '<span>' + esc(a.s) + '</span>' : '') + '</div>' + ic('chr', 'faint') + '</div>'; }).join('') + '</div>';
+  if (mr && !mtVacio(mr)) out += '<div class="card"><div class="ch">' + ic('trend') + '<h3>Jugadores por día</h3><span class="sub grow">Últimos 30 días</span><a class="btn ghost xs" href="#/metricas">Métricas</a></div><div class="cb">' + mtChart(mr.dias || []) + '</div></div>';
   out += nowInApp();
-  out += '</div><div class="col gap16">';
-  /* pendientes */
-  var P = items('pendientes').filter(function (k) { return k.quien === 'Manuel' && k.col !== 'hecho'; }).sort(function (a, b) { return (a.bloqueo ? 1 : 0) - (b.bloqueo ? 1 : 0); });
+  out += '</div><div class="col gap16">' + storesCard();
+  var P = items('pendientes').filter(function (k) { return /Manuel/.test(k.quien) && k.col !== 'hecho'; }).sort(function (a, b) { return (a.bloqueo ? 1 : 0) - (b.bloqueo ? 1 : 0); });
   out += '<div class="card"><div class="ch">' + ic('tasks') + '<h3>Tus pendientes</h3><span class="sub grow">' + P.filter(function (k) { return !k.bloqueo; }).length + ' para ahora</span><a class="btn ghost xs" href="#/proyecto/pendientes">Ver todos</a></div><div class="list" style="border:0;box-shadow:none;border-radius:0">' +
     (P.length ? P.slice(0, 6).map(function (k) { return tkCard(k, true); }).join('') : emptyBox('check', 'Nada pendiente', 'Disfruta el día.')) + '</div></div>';
-  /* próximas fechas */
   var U = upcoming();
   out += '<div class="card"><div class="ch">' + ic('cal') + '<h3>Próximas fechas</h3><span class="sub grow"></span><a class="btn ghost xs" href="#/juego/temporadas">Calendario</a></div>' +
     (U.length ? U.map(function (u) { var p = u.d.split('-'); return '<div class="li clk" data-a="openx" data-r="' + u.r + '" data-o="' + esc(u.open) + '"><div class="dbox"><b>' + (+p[2]) + '</b><span>' + MES[+p[1] - 1].slice(0, 3) + '</span></div><div class="t"><b>' + esc(u.t) + '</b><span>' + esc(u.s) + '</span></div>' + (u.live ? chip('En curso', 'ok') : u.idea ? chipN('Idea', 'line') : '<span class="xs mut nowrap">' + relDay(u.d) + '</span>') + '</div>'; }).join('') : emptyBox('cal', 'Sin fechas próximas', '')) + '</div>';
-  /* tiendas */
-  out += storesCard();
-  out += '</div></div>';
-  return out;
-}
-function storesCard() {
-  var V = items('versiones').slice().sort(function (a, b) { return cmpVer(b.version, a.version); });
-  var an = V.find(function (v) { return v.android === 'publicada'; }), ios = V.find(function (v) { return v.ios === 'en revisión'; }) || V.find(function (v) { return v.ios === 'publicada'; }), nx = V.find(function (v) { return v.android === 'lista' || v.ios === 'lista'; });
-  function row(l, v, s, txt) { return '<div class="li clk" data-a="go" data-r="proyecto/versiones"><span class="b" style="width:84px;flex:none">' + l + '</span><div class="t"><b>' + (v ? esc(v) : '—') + '</b><span>' + esc(txt) + '</span></div>' + (s ? verChip(s) : '') + '</div>'; }
-  return '<div class="card"><div class="ch">' + ic('store') + '<h3>Tiendas</h3></div>' +
-    row('Android', an && an.version, an && an.android, an ? 'Publicada en Google Play' : 'Sin versión publicada') +
-    row('iOS', ios && ios.version, ios && ios.ios, ios ? (ios.ios === 'en revisión' ? 'En revisión de Apple' : 'Publicada en el App Store') : 'Sin versión') +
-    row('Siguiente', nx && nx.version, nx && 'lista', nx ? (nx.espera ? 'En espera de ' + nx.espera : 'Lista para subir') : 'Nada preparado') + '</div>';
+  return out + '</div></div>';
 }
 function nowInApp() {
   var o = rm('config'), c = o.rows;

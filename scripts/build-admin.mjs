@@ -2,11 +2,12 @@
 // de la clave de Manuel con PBKDF2). El repo solo guarda el cifrado; sin la
 // clave no se puede leer. No necesita servidor ni secretos en Cloudflare.
 // Uso: ADMIN_KEY='bk-…' node scripts/build-admin.mjs
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { COSM, VERS, LOGOS } from './admin-images.mjs';
-import { webcrypto as crypto, createHash, createHmac } from 'node:crypto';
+import { webcrypto as crypto, createHash, createHmac, pbkdf2Sync } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { homedir } from 'node:os';
 import { SEED } from '../admin/seed.js';
 
@@ -15,15 +16,25 @@ if (!key) { console.error('Falta ADMIN_KEY'); process.exit(1); }
 
 // El panel vive en admin/app.html (estructura) + admin/panel/*.css|*.js (en orden
 // por nombre); aquí se juntan en una sola página.
+const OUT = process.env.ADMIN_OUT ? pathToFileURL(process.env.ADMIN_OUT) : new URL('../public/admin/index.html', import.meta.url);
+// Archivos aparte (imágenes cifradas y tipografía): el nombre es la huella del contenido, así el
+// navegador los guarda para siempre y solo baja los que cambiaron (public/_headers).
+const IDIR = new URL('./i/', OUT);
+mkdirSync(IDIR, { recursive: true });
+const vivos = new Set();
+const huella = (b) => createHash('sha256').update(b).digest('hex').slice(0, 20);
+const suelta = (buf, ext) => { const f = `${huella(buf)}.${ext}`; if (!existsSync(new URL(f, IDIR))) writeFileSync(new URL(f, IDIR), buf); vivos.add(f); return '/admin/i/' + f; };
+const FONT = suelta(readFileSync(new URL('../admin/fuentes/inter.woff2', import.meta.url)), 'woff2');
+const FACE = `@font-face{font-family:Inter;font-style:normal;font-weight:400 800;font-display:swap;src:url(${FONT}) format('woff2')}`;
 const PDIR = new URL('../admin/panel/', import.meta.url);
 const parts = readdirSync(PDIR).sort();
 const css = parts.filter((f) => f.endsWith('.css')).map((f) => readFileSync(new URL(f, PDIR), 'utf8')).join('\n');
 const js = parts.filter((f) => f.endsWith('.js')).map((f) => `/* ${f} */\n` + readFileSync(new URL(f, PDIR), 'utf8')).join('\n');
 let app = readFileSync(new URL('../admin/app.html', import.meta.url), 'utf8')
-  .replace('/*STYLE*/', () => css).replace('/*APP*/', () => js);
+  .replace('/*STYLE*/', () => FACE + '\n' + css).replace('/*APP*/', () => js);
 
-// Imágenes: se reducen con Pillow a JPEG (~360 px) y van como data URI DENTRO
-// del documento cifrado, así no quedan públicas.
+// Imágenes: se reducen con Pillow a WebP y van en DOS paquetes cifrados aparte (miniaturas, que
+// cargan al abrir; y capturas grandes, que solo bajan si se ven). Sin la clave no se pueden leer.
 const spec = [];
 const MAPA = {}; const CAPS = {};
 for (const [id, c] of Object.entries(COSM)) {
@@ -41,7 +52,7 @@ for (const p of SEED.premios || []) {
   const f = p.cid && `${THUMBS}/${p.cid}.png`;
   if (!f || !existsSync(f)) continue;
   const key = 'th_' + p.cid;
-  spec.push({ key, file: f, w: 240, q: 80 });
+  spec.push({ key, file: f, w: 240, q: 78 });
   const prev = MAPA[p.id];
   MAPA[p.id] = { img: key, big: prev ? prev.big || prev.img : key };
   nThumbs++;
@@ -56,14 +67,34 @@ for (const [vid, list] of Object.entries(VERS)) {
     CAPS[vid].push({ k: key, l: c.l, g: c.g });
   });
 }
-for (const [k, c] of Object.entries(LOGOS)) if (existsSync(c.file)) spec.push({ key: k, ...c });
+for (const [k, c] of Object.entries(LOGOS)) if (existsSync(c.file)) spec.push({ key: k, ...c, jpg: 1 });
 // Logo de la pantalla de acceso (queda FUERA del cifrado: es el ícono público de la app).
-if (existsSync(LOGOS.icono.file)) spec.push({ key: 'login_logo', file: LOGOS.icono.file, w: 128, q: 80 });
+if (existsSync(LOGOS.icono.file)) spec.push({ key: 'login_logo', file: LOGOS.icono.file, w: 128, q: 80, jpg: 1 });
 const py = execFileSync('python3', [fileURLToPath(new URL('./prep-images.py', import.meta.url))], { input: JSON.stringify(spec), maxBuffer: 1 << 28 });
 const IMGS = JSON.parse(py.toString());
 const LOGIN_LOGO = IMGS.login_logo || ''; delete IMGS.login_logo;
 if (LOGIN_LOGO.length > 20000) { console.error('logo de acceso > 20 KB'); process.exit(1); }
-console.log('imágenes:', Object.keys(IMGS).length, 'JPEG:', Math.round(Object.values(IMGS).reduce((n, u) => n + u.length, 0) / 1024), 'KB (base64)');
+// Paquete = [largo del índice u32][índice JSON {clave: [tipo, bytes]}][imágenes], cifrado con AES-GCM.
+// La llave sale de la clave con PBKDF2 y sal = huella del contenido: mismo contenido, mismo archivo.
+function paquete(keys) {
+  if (!keys.length) return null;
+  const idx = {}, bufs = [];
+  for (const k of keys) { const m = IMGS[k].match(/^data:(image\/[a-z]+);base64,(.*)$/); const b = Buffer.from(m[2], 'base64'); idx[k] = [m[1], b.length]; bufs.push(b); delete IMGS[k]; }
+  const j = Buffer.from(JSON.stringify(idx)), n = Buffer.alloc(4); n.writeUInt32BE(j.length);
+  return Buffer.concat([n, j, ...bufs]);
+}
+async function cifraPaquete(keys) {
+  const claro = paquete(keys); if (!claro) return null;
+  const mat = pbkdf2Sync(key, createHash('sha256').update(claro).digest(), 310000, 44, 'sha256');
+  const k = await crypto.subtle.importKey('raw', mat.subarray(0, 32), 'AES-GCM', false, ['encrypt']);
+  const c = Buffer.from(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: mat.subarray(32) }, k, claro));
+  return { u: suelta(c, 'bin'), k: mat.toString('base64'), n: keys, kb: Math.round(c.length / 1024) };
+}
+const grandes = Object.keys(IMGS).filter((k) => /_b$/.test(k) || Object.keys(VERS).some((v) => k.startsWith(v + '_')));
+const minis = Object.keys(IMGS).filter((k) => !grandes.includes(k) && !(k in LOGOS));
+const PACKS = [await cifraPaquete(minis), await cifraPaquete(grandes)].filter(Boolean);
+console.log('imágenes:', minis.length, 'miniaturas y', grandes.length, 'grandes:', PACKS.map((p) => p.kb + ' KB').join(' + '));
+PACKS.forEach((p) => { delete p.kb; });
 // Códigos de canje: se leen del CSV privado (fuera del repo) y viajan SOLO dentro
 // del contenido cifrado. Cada uno lleva su sha256 (h): el documento guarda
 // estado y notas por ese hash, nunca el código.
@@ -102,7 +133,7 @@ for (const c of SEED.cupones || []) {
   const n = c.codigo.toUpperCase().replace(/\s/g, '').replace(/[‐‑‒–—−]/g, '-');
   V1H[createHash('sha256').update('blokku-codes-v1|' + n).digest('hex')] = c.codigo;
 }
-const inject = 'var SEED_DOC=' + JSON.stringify(SEED) + ';\nvar IMGS=' + JSON.stringify(IMGS) + ';\nvar MAPA=' + JSON.stringify(MAPA) + ';\nvar CODES=' + JSON.stringify(CODES) + ';\nvar CAPS=' + JSON.stringify(CAPS) + ';\nvar V1H=' + JSON.stringify(V1H) + ';\n';
+const inject = 'var SEED_DOC=' + JSON.stringify(SEED) + ';\nvar IMGS=' + JSON.stringify(IMGS) + ';\nvar PACKS=' + JSON.stringify(PACKS) + ';\nvar MAPA=' + JSON.stringify(MAPA) + ';\nvar CODES=' + JSON.stringify(CODES) + ';\nvar CAPS=' + JSON.stringify(CAPS) + ';\nvar V1H=' + JSON.stringify(V1H) + ';\n';
 // Vista previa local SIN cifrar (solo fuera del repo): ADMIN_PREVIEW=/ruta/panel.html.
 // Solo ella acepta ?sb=http://127.0.0.1:PUERTO para probar contra un Supabase local.
 if (process.env.ADMIN_PREVIEW) writeFileSync(process.env.ADMIN_PREVIEW, app.replace('/*INJECT*/', () => 'var PREVIEW=true;\n' + inject));
@@ -119,10 +150,10 @@ const inlineScripts = (h) => [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].ma
 const csp = (login) => [
   "default-src 'none'",
   `script-src ${[...inlineScripts(app), login].map(sha).join(' ')} 'unsafe-hashes' ${sha('this.remove()')}`,
-  "style-src 'unsafe-inline' https://fonts.googleapis.com",
-  'font-src https://fonts.gstatic.com',
+  "style-src 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob: https:",
-  'connect-src https://fngbputjfnwtrcwaabue.supabase.co',
+  "connect-src 'self' https://fngbputjfnwtrcwaabue.supabase.co",
   "base-uri 'none'", "form-action 'none'", "object-src 'none'",
 ].join('; ');
 
@@ -132,16 +163,16 @@ const iv = crypto.getRandomValues(new Uint8Array(12));
 const ITER = 310000;
 const base = await crypto.subtle.importKey('raw', enc.encode(key), 'PBKDF2', false, ['deriveKey']);
 const aes = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(app)));
+const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, gzipSync(app, { level: 9 })));
 const b64 = (u) => Buffer.from(u).toString('base64');
 
 const logoTag = LOGIN_LOGO ? `<img class="lg" alt="" width="64" height="64" src="${LOGIN_LOGO}">` : '<span class="lg"></span>';
 const page = `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="__CSP__">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0b0d16"><title>Blokku HQ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="${FONT}" as="font" type="font/woff2" crossorigin>
 <style>
+${FACE}
 *{box-sizing:border-box}
 html{background:#0b0d16}
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;color:#eef0fa;font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;
@@ -204,7 +235,7 @@ var $=function(i){return document.getElementById(i)};
 function u(b){return Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)})}
 function dec(k){var e=new TextEncoder();return crypto.subtle.importKey('raw',e.encode(k),'PBKDF2',false,['deriveKey']).then(function(b){
 return crypto.subtle.deriveKey({name:'PBKDF2',salt:u(D.s),iterations:D.n,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(a){
-return crypto.subtle.decrypt({name:'AES-GCM',iv:u(D.i)},a,u(D.c))}).then(function(p){return new TextDecoder().decode(p)})}
+return crypto.subtle.decrypt({name:'AES-GCM',iv:u(D.i)},a,u(D.c))}).then(function(p){return new Response(new Blob([p]).stream().pipeThrough(new DecompressionStream('gzip'))).text()})}
 function show(h){document.open();document.write(h);document.close()}
 function rem(){try{var r=JSON.parse(localStorage.getItem('bk_k_rem')||'null');if(r&&r.k&&r.exp>Date.now())return r.k;if(r)localStorage.removeItem('bk_k_rem')}catch(x){try{localStorage.removeItem('bk_k_rem')}catch(y){}}return ''}
 function forget(){try{sessionStorage.removeItem('bk_k')}catch(x){}try{localStorage.removeItem('bk_k_rem')}catch(x){}}
@@ -214,6 +245,7 @@ function save(k,remember){try{sessionStorage.setItem('bk_k',k)}catch(x){}
 try{if(remember)localStorage.setItem('bk_k_rem',JSON.stringify({k:k,exp:Date.now()+30*864e5}));else localStorage.removeItem('bk_k_rem')}catch(x){}}
 var saved='';try{saved=sessionStorage.getItem('bk_k')||''}catch(x){}
 if(!saved)saved=rem();
+if(typeof DecompressionStream==='undefined'){$('e').textContent='Actualiza tu navegador para abrir el panel';saved=''}
 if(saved){busy(true,'Abriendo…');dec(saved).then(show,function(){forget();busy(false)})}
 $('t').onclick=function(){var p=$('k').type==='password';$('k').type=p?'text':'password';$('t').setAttribute('aria-label',p?'Ocultar clave':'Mostrar clave');$('t').setAttribute('aria-pressed',String(p));$('ti').firstChild.setAttribute('d',p?EYEOFF:EYE);$('ti').lastChild.style.display=p?'none':'';$('k').focus()};
 $('k').oninput=function(){$('e').textContent=''};
@@ -225,7 +257,6 @@ const loginJs = inlineScripts(page);
 if (loginJs.length !== 1) { console.error('el login debe tener un solo <script>'); process.exit(1); }
 const final = page.replace('__CSP__', () => csp(loginJs[0]));
 // ADMIN_OUT: escribir en otra ruta (pruebas con clave falsa, scripts/test-admin-csp.mjs).
-const OUT = process.env.ADMIN_OUT ? pathToFileURL(process.env.ADMIN_OUT) : new URL('../public/admin/index.html', import.meta.url);
-mkdirSync(new URL('./', OUT), { recursive: true });
 writeFileSync(OUT, final);
+for (const f of readdirSync(IDIR)) if (/^[0-9a-f]{20}\.(bin|woff2)$/.test(f) && !vivos.has(f)) unlinkSync(new URL(f, IDIR));
 console.log(fileURLToPath(OUT), final.length, 'bytes');
