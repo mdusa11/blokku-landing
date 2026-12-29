@@ -160,7 +160,7 @@ export default {
   'faq.t1': 'FREQUENTLY ASKED',
   'faq.t2': 'QUESTIONS',
   'faq.q1': 'Is Blokku free?',
-  'faq.a1': 'Yes, 100% free with ads. The only optional purchase is "No Ads" (Android only): a one-time payment that removes them forever. There are no purchases on iPhone. No subscriptions, no coins.',
+  'faq.a1': 'Yes, it is free to play, with ads. Purchases are optional: "No Ads", a one-time payment that removes them forever, and gem packs for the shop. No subscriptions.',
   'faq.q2': 'Do I need internet?',
   'faq.a2': 'Not to play: Blokku works offline — perfect for the subway, a flight or anywhere. Only the worldwide and country rankings need a connection.',
   'faq.q3': 'How does the ranking work?',

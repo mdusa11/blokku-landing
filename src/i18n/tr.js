@@ -159,7 +159,7 @@ export default {
   'faq.t1': 'SIKÇA SORULAN',
   'faq.t2': 'SORULAR',
   'faq.q1': 'Blokku ücretsiz mi?',
-  'faq.a1': 'Evet, reklamlı ve %100 ücretsiz. Tek isteğe bağlı satın alma “Reklamsız” (sadece Android): reklamları sonsuza dek kaldıran tek seferlik bir ödeme. iPhone’da satın alma yok. Abonelik de jeton da yok.',
+  'faq.a1': 'Evet, reklamlı ve ücretsiz oynanır. Satın almalar isteğe bağlıdır: reklamları sonsuza dek kaldıran tek seferlik “Reklamsız” ve mağaza için mücevher paketleri. Abonelik yok.',
   'faq.q2': 'İnternet gerekiyor mu?',
   'faq.a2': 'Oynamak için hayır: Blokku çevrimdışı çalışır — metro, uçak ya da neresi olursa olsun mükemmel. Sadece dünya ve ülke sıralaması bağlantı ister.',
   'faq.q3': 'Sıralama nasıl çalışıyor?',

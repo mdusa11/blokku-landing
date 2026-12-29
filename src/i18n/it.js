@@ -159,7 +159,7 @@ export default {
   'faq.t1': 'DOMANDE',
   'faq.t2': 'FREQUENTI',
   'faq.q1': 'Blokku è gratis?',
-  'faq.a1': 'Sì, 100% gratis con pubblicità. L\'unico acquisto opzionale è "Niente pubblicità" (solo su Android): un pagamento unico che la toglie per sempre. Su iPhone non ci sono acquisti. Niente abbonamenti né monete.',
+  'faq.a1': 'Sì, si gioca gratis, con pubblicità. Gli acquisti sono opzionali: "Niente pubblicità", un pagamento unico che la toglie per sempre, e pacchetti di gemme per il negozio. Niente abbonamenti.',
   'faq.q2': 'Serve internet?',
   'faq.a2': 'Non per giocare: Blokku funziona offline — perfetto per la metro, l\'aereo o ovunque. Solo la classifica mondiale e per paese ha bisogno di connessione.',
   'faq.q3': 'Come funziona la classifica?',

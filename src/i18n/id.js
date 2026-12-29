@@ -159,7 +159,7 @@ export default {
   'faq.t1': 'PERTANYAAN',
   'faq.t2': 'YANG SERING MUNCUL',
   'faq.q1': 'Apakah Blokku gratis?',
-  'faq.a1': 'Ya, 100% gratis dengan iklan. Satu-satunya pembelian opsional adalah "Tanpa Iklan" (hanya di Android): sekali bayar untuk menghapusnya selamanya. Di iPhone tidak ada pembelian. Tanpa langganan, tanpa koin.',
+  'faq.a1': 'Ya, gratis dimainkan, dengan iklan. Pembelian bersifat opsional: "Tanpa Iklan", sekali bayar untuk menghapusnya selamanya, dan paket permata untuk toko. Tanpa langganan.',
   'faq.q2': 'Apakah butuh internet?',
   'faq.a2': 'Untuk main, tidak: Blokku jalan offline — cocok di kereta, pesawat, atau di mana saja. Hanya peringkat dunia dan negara yang butuh koneksi.',
   'faq.q3': 'Bagaimana cara kerja peringkat?',

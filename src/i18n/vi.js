@@ -159,7 +159,7 @@ export default {
   'faq.t1': 'CÂU HỎI',
   'faq.t2': 'THƯỜNG GẶP',
   'faq.q1': 'Blokku có miễn phí không?',
-  'faq.a1': 'Có, miễn phí 100% và có quảng cáo. Giao dịch mua tùy chọn duy nhất là "Không quảng cáo" (chỉ trên Android): trả một lần để tắt quảng cáo mãi mãi. Trên iPhone không có giao dịch mua nào. Không có gói đăng ký hay tiền xu.',
+  'faq.a1': 'Có, chơi miễn phí và có quảng cáo. Việc mua là tùy chọn: "Không quảng cáo", trả một lần để tắt quảng cáo mãi mãi, và các gói đá quý cho cửa hàng. Không có gói đăng ký.',
   'faq.q2': 'Tôi có cần mạng không?',
   'faq.a2': 'Không cần để chơi: Blokku chạy offline — hợp để đi tàu điện, đi máy bay hay ở bất cứ đâu. Chỉ bảng xếp hạng thế giới và quốc gia là cần kết nối.',
   'faq.q3': 'Bảng xếp hạng hoạt động thế nào?',
